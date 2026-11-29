@@ -14,7 +14,10 @@ describe("Catalog, the search in the address", () => {
     expect(requested(fetchMock)).toEqual([
       "/api/products?q=couve&expiration_from=2026-12-20&min_quantity=5&sort=highest_rating&page=1",
     ]);
-    expect(screen.getByRole("combobox", { name: "Ordenar por" })).toHaveValue("highest_rating");
+    expect(screen.getByRole("button", { name: "Melhor avaliados" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(screen.getByLabelText("Vence depois de")).toHaveValue("2026-12-20");
     expect(screen.getByLabelText("Quantidade mínima")).toHaveValue(5);
     const chips = screen.getByRole("list", { name: "Filtros aplicados" });
@@ -36,10 +39,7 @@ describe("Catalog, the search in the address", () => {
   it("goes back to the previous search", async () => {
     const fetchMock = renderCatalog("/?q=couve", pageOf([couve]), pageOf([]), pageOf([couve]));
     await screen.findByRole("link", { name: "Couve" });
-    await userEvent.selectOptions(
-      screen.getByRole("combobox", { name: "Ordenar por" }),
-      "Menor preço",
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Menor preço" }));
     await screen.findByText(/Nenhum produto encontrado/);
 
     await userEvent.click(screen.getByRole("button", { name: "Voltar no navegador" }));
@@ -47,7 +47,10 @@ describe("Catalog, the search in the address", () => {
     expect(await screen.findByRole("link", { name: "Couve" })).toBeVisible();
     expect(address()).toBe("/?q=couve");
     expect(requested(fetchMock)[2]).toBe("/api/products?q=couve&page=1");
-    expect(screen.getByRole("combobox", { name: "Ordenar por" })).toHaveValue("relevance");
+    expect(screen.getByRole("button", { name: "Mais relevantes" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("shows the old message when nothing is on sale at all", async () => {

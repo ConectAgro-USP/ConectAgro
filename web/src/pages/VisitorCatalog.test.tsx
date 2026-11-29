@@ -51,8 +51,7 @@ describe("catalog for a visitor", () => {
     await screen.findByText("1 produto");
     expect(screen.getByRole("button", { name: /^Remover / })).toBeVisible();
 
-    const sort = screen.getByRole("combobox", { name: "Ordenar por" });
-    await userEvent.selectOptions(sort, "Menor preço");
+    await userEvent.click(screen.getByRole("button", { name: "Menor preço" }));
 
     expect(await screen.findByText("2 produtos")).toBeVisible();
     expect(requested(fetchMock)[1]).toBe("/api/products?min_quantity=5&sort=lowest_price&page=1");

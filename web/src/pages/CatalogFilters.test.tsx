@@ -4,11 +4,15 @@ import { address } from "../test/address";
 import { couve, feijao, renderCatalog, requested } from "../test/catalog";
 import { pageOf } from "../test/farmers";
 
-function sortField(): HTMLElement {
-  return screen.getByRole("combobox", { name: "Ordenar por" });
+function sortOption(label: string): HTMLElement {
+  return screen.getByRole("button", { name: label });
 }
 
 async function applyFilters(day: string, quantity: string) {
+  const toggle = screen.getByRole("button", { name: /Filtros e ordenação/ });
+  if (toggle.getAttribute("aria-expanded") !== "true") {
+    await userEvent.click(toggle);
+  }
   fireEvent.change(screen.getByLabelText("Vence depois de"), { target: { value: day } });
   const minimum = screen.getByLabelText("Quantidade mínima");
   await userEvent.clear(minimum);
@@ -25,22 +29,23 @@ describe("Catalog, sorting and filtering", () => {
     const fetchMock = renderCatalog("/", pageOf([feijao]), pageOf([couve, feijao]));
     await screen.findByText("1 produto");
 
-    await userEvent.selectOptions(sortField(), label);
+    await userEvent.click(sortOption(label));
 
     expect(await screen.findByText("2 produtos")).toBeVisible();
     expect(requested(fetchMock)[1]).toBe(`/api/products?sort=${sort}&page=1`);
     expect(address()).toBe(`/?sort=${sort}`);
-    expect(sortField()).toHaveValue(sort);
+    expect(sortOption(label)).toHaveAttribute("aria-pressed", "true");
   });
 
   it("starts with the most relevant and sends no order", async () => {
     const fetchMock = renderCatalog("/?sort=lowest_price", pageOf([feijao]));
     await screen.findByText("1 produto");
 
-    await userEvent.selectOptions(sortField(), "Mais relevantes");
+    await userEvent.click(sortOption("Mais relevantes"));
 
     expect(requested(fetchMock)[1]).toBe("/api/products?page=1");
     expect(address()).toBe("/");
+    expect(sortOption("Mais relevantes")).toHaveAttribute("aria-pressed", "true");
   });
 
   it("filters by expiration day", async () => {
@@ -99,9 +104,9 @@ describe("Catalog, sorting and filtering", () => {
 
   it("hides the filters of the phone behind one button", async () => {
     renderCatalog("/?min_quantity=5", pageOf([couve]));
-    const button = screen.getByRole("button", { name: "Filtros (1)" });
-    const panel = screen.getByRole("form", { name: "Filtros" });
-    expect(panel).toHaveClass("hidden", "sm:flex");
+    const button = screen.getByRole("button", { name: "Filtros e ordenação (1)" });
+    const panel = screen.getByRole("complementary", { name: "Filtros e ordenação" });
+    expect(panel).toHaveClass("hidden", "lg:grid");
 
     await userEvent.click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
@@ -109,6 +114,7 @@ describe("Catalog, sorting and filtering", () => {
     await userEvent.click(screen.getByRole("button", { name: "Aplicar filtros" }));
 
     expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Filtros e ordenação (1)" })).toHaveFocus();
   });
 
   it("keeps the focus on the button that applied the filters", async () => {
@@ -118,7 +124,7 @@ describe("Catalog, sorting and filtering", () => {
     await applyFilters("2026-12-20", "3");
 
     expect(await screen.findByRole("link", { name: "Couve" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Aplicar filtros" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Filtros e ordenação (2)" })).toHaveFocus();
     expect(screen.getByLabelText("Quantidade mínima")).toHaveValue(3);
   });
 
@@ -128,7 +134,7 @@ describe("Catalog, sorting and filtering", () => {
     await userEvent.click(screen.getByRole("button", { name: "Mostrar mais produtos" }));
     await screen.findByRole("link", { name: "Couve" });
 
-    await userEvent.selectOptions(sortField(), "Menor preço");
+    await userEvent.click(sortOption("Menor preço"));
 
     expect(requested(fetchMock)[2]).toBe("/api/products?sort=lowest_price&page=1");
   });
