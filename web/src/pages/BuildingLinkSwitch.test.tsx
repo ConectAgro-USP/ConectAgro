@@ -91,6 +91,7 @@ describe("switching building while pending", () => {
     expect(screen.getByText("Cond. Village Vila Verde")).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(auth.saveProfile).not.toHaveBeenCalled();
+    expect(auth.refreshUser).toHaveBeenCalledOnce();
   });
 
   it("stays on the choice when the API refuses the building", async () => {

@@ -18,7 +18,7 @@ const USERS: Record<ProfileType, ProfileRead> = {
   buyer: anaAsBuyer("APROVADO"),
 };
 const PROFILES = Object.keys(USERS) as ProfileType[];
-const NO_ACCESS = "Você não tem acesso a esta página";
+const NOT_FOUND = "Página não encontrada";
 
 function linkTargets(): (string | null)[] {
   return screen.queryAllByRole("link").map((link) => link.getAttribute("href"));
@@ -47,11 +47,11 @@ describe.each(RESTRICTED_PAGES)("restricted page $path", (page) => {
     expect(screen.queryByRole("link", { name: /^Voltar/ })).not.toBeInTheDocument();
   });
 
-  it.each(outsiders)("tells the %s profile it has no access, without the API", (profile) => {
+  it.each(outsiders)("shows the %s profile page not found, without the API", (profile) => {
     const fetchMock = stubSilentApi();
     renderWithAuth(<App />, fakeAuth({ user: USERS[profile] }), page.path);
 
-    expect(screen.getByRole("heading", { name: NO_ACCESS })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: NOT_FOUND })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Voltar ao início" })).toHaveAttribute("href", "/");
     expect(linkTargets()).not.toContain(page.path);
     expect(fetchMock).not.toHaveBeenCalled();

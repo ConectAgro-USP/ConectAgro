@@ -161,11 +161,11 @@ describe("MySales", () => {
     expect(await screen.findByRole("heading", { name: "Minhas vendas" })).toBeInTheDocument();
   });
 
-  it("tells a manager at /vendas there is no access, without calling the API", () => {
+  it("shows a manager at /vendas page not found, without calling the API", () => {
     const fetchMock = stubSilentApi();
     renderWithAuth(<App />, fakeAuth({ user: anaAsManager }), "/vendas");
 
-    const title = screen.getByRole("heading", { name: "Você não tem acesso a esta página" });
+    const title = screen.getByRole("heading", { name: "Página não encontrada" });
     expect(title).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });

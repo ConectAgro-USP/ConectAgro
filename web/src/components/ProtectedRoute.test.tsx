@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { Route, Routes } from "react-router";
-import type { ProfileRead, ProfileType } from "../api/profiles";
+import type { LinkStatus, ProfileRead, ProfileType } from "../api/profiles";
 import {
   ana,
   anaAsBuyer,
@@ -12,7 +12,11 @@ import {
 } from "../test/helpers";
 import { ProtectedRoute } from "./ProtectedRoute";
 
-function renderRoute(user: ProfileRead | null, allowedProfiles?: ProfileType[]) {
+function renderRoute(
+  user: ProfileRead | null,
+  allowedProfiles?: ProfileType[],
+  allowUnlinked = false,
+) {
   return renderWithAuth(
     <Routes>
       <Route path="/login" element={<p>Tela de entrada</p>} />
@@ -20,7 +24,7 @@ function renderRoute(user: ProfileRead | null, allowedProfiles?: ProfileType[]) 
       <Route
         path="/restrita"
         element={
-          <ProtectedRoute allowedProfiles={allowedProfiles}>
+          <ProtectedRoute allowedProfiles={allowedProfiles} allowUnlinked={allowUnlinked}>
             <p>Área restrita</p>
           </ProtectedRoute>
         }
@@ -84,16 +88,32 @@ describe("ProtectedRoute", () => {
     expect(screen.queryByText("Área restrita")).not.toBeInTheDocument();
   });
 
+  it.each<LinkStatus>(["PENDENTE", "RECUSADO"])(
+    "lets the %s buyer in when the route allows unlinked residents",
+    (status) => {
+      renderRoute(anaAsBuyer(status), undefined, true);
+
+      expect(screen.getByText("Área restrita")).toBeInTheDocument();
+    },
+  );
+
+  it("checks the profile before letting an unlinked resident in", () => {
+    renderRoute(anaAsBuyer("PENDENTE"), ["farmer"], true);
+
+    expect(screen.getByRole("heading", { name: "Página não encontrada" })).toBeInTheDocument();
+    expect(screen.queryByText("Área restrita")).not.toBeInTheDocument();
+  });
+
   it("lets an approved buyer in", () => {
     renderRoute(anaAsBuyer("APROVADO"));
 
     expect(screen.getByText("Área restrita")).toBeInTheDocument();
   });
 
-  it("tells another profile it has no access when the route is restricted", () => {
+  it("shows page not found to another profile when the route is restricted", () => {
     renderRoute({ ...ana, profile_type: "farmer" }, ["apartment", "buyer"]);
 
-    const title = screen.getByRole("heading", { name: "Você não tem acesso a esta página" });
+    const title = screen.getByRole("heading", { name: "Página não encontrada" });
     expect(title).toBeInTheDocument();
     expect(screen.queryByText("Área restrita")).not.toBeInTheDocument();
     expect(screen.queryByText("Painel")).not.toBeInTheDocument();

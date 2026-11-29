@@ -38,10 +38,12 @@ describe("logout", () => {
     await expectOpenHome();
   });
 
-  it("leaves a pending resident on the open home", async () => {
+  it("leaves a pending resident on the open home from the header", async () => {
     renderSessionApp("/produtos/prod-123", anaAsBuyer("PENDENTE"));
+    await screen.findByRole("heading", { name: "Mandioca Natural" });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Sair" }));
+    const banner = within(screen.getByRole("banner"));
+    await userEvent.click(banner.getByRole("button", { name: "Sair" }));
 
     await expectOpenHome();
   });

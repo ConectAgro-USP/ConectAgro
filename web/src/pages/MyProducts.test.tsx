@@ -62,7 +62,7 @@ describe("MyProducts", () => {
     const fetchMock = stubSilentApi();
     renderWithAuth(<App />, fakeAuth({ user: anaAsManager }), "/meus-produtos");
 
-    const title = screen.getByRole("heading", { name: "Você não tem acesso a esta página" });
+    const title = screen.getByRole("heading", { name: "Página não encontrada" });
     expect(title).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });

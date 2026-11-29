@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
 import App from "../App";
+import type { LinkStatus } from "../api/profiles";
 import { ana, anaAsBuyer, anaAsFarmer, fakeAuth, renderWithAuth } from "../test/helpers";
 
 const NOT_FOUND = "Página não encontrada";
@@ -35,29 +36,24 @@ describe("unknown address", () => {
     expect(screen.queryByRole("heading", { name: NOT_FOUND })).not.toBeInTheDocument();
   });
 
-  it("still shows a pending resident the wait for approval", () => {
+  it("shows a pending resident the not found page inside the app", () => {
     renderWithAuth(<App />, fakeAuth({ user: anaAsBuyer("PENDENTE") }), "/pagina-que-nao-existe");
 
-    expect(screen.getByRole("heading", { name: "Aguardando aprovação" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: NOT_FOUND })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: NOT_FOUND })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Perfil" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Aguardando aprovação" })).not.toBeInTheDocument();
   });
 });
 
 describe("page of another profile", () => {
-  const NO_ACCESS = "Você não tem acesso a esta página";
+  it.each<[string, LinkStatus]>([
+    ["pending", "PENDENTE"],
+    ["refused", "RECUSADO"],
+  ])("%s resident at /vendas sees page not found", (_name, status) => {
+    renderWithAuth(<App />, fakeAuth({ user: anaAsBuyer(status) }), "/vendas");
 
-  it("keeps the header and offers a way back to the start", () => {
-    renderWithAuth(<App />, fakeAuth({ user: anaAsFarmer }), "/necessidades");
-
-    expect(screen.getByRole("heading", { level: 1, name: NO_ACCESS })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Voltar ao início" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: "Perfil" })).toBeInTheDocument();
-  });
-
-  it("still shows a pending resident the wait for approval", () => {
-    renderWithAuth(<App />, fakeAuth({ user: anaAsBuyer("PENDENTE") }), "/vendas");
-
-    expect(screen.getByRole("heading", { name: "Aguardando aprovação" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: NO_ACCESS })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: NOT_FOUND })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Aguardando aprovação" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Vínculo recusado" })).not.toBeInTheDocument();
   });
 });

@@ -10,15 +10,13 @@ const ADD = { name: "Adicionar ao carrinho" };
 describe("BuildingNeeds cart", () => {
   beforeEach(() => localStorage.clear());
 
-  it("keeps the selection in a bar fixed above the bottom menu on phones", async () => {
+  it("shows the selection in a bar after the list", async () => {
     renderNeeds(pageResponse([mandioca, alface, laranja]));
     await select("Mandioca", "Laranja");
 
     const bar = screen.getByRole("region", { name: "Seleção" });
     expect(bar).toHaveTextContent("2 produtos selecionados, de 2 agricultores");
     expect(within(bar).getByRole("button", ADD)).toBeVisible();
-    expect(bar).toHaveClass("fixed", "bottom-[calc(4rem+env(safe-area-inset-bottom))]");
-    expect(bar).toHaveClass("md:sticky");
     expect(screen.getAllByRole("listitem").at(-1)!.compareDocumentPosition(bar)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );

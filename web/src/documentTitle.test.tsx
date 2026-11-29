@@ -40,7 +40,7 @@ describe("document title", () => {
     ["/login", null, "Entrar · ConectAgro"],
     ["/cadastro", null, "Criar conta · ConectAgro"],
     ["/nao-existe", USERS.farmer, "Página não encontrada · ConectAgro"],
-    ["/vendas", USERS.buyer, "Sem acesso · ConectAgro"],
+    ["/vendas", USERS.buyer, "Página não encontrada · ConectAgro"],
   ])("names %s for the user", (url, user, title) => {
     openApp(url, user);
 

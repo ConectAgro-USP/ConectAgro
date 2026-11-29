@@ -33,9 +33,9 @@ const LINK_CLASSES =
 // no celular a barra fica sobre a navegação, na tela larga no fim da lista
 const BAR_CLASSES =
   `fixed inset-x-0 ${BOTTOM_BAR_OFFSET} z-20 border-t ` +
-  "border-stone-300 bg-white px-4 py-3 md:sticky md:bottom-4 md:mt-6 md:rounded-3xl " +
-  "md:border md:px-6 md:py-4 md:shadow-sm";
-const MAIN_CLASSES = "min-h-screen bg-stone-50 text-stone-900 md:pb-16";
+  "border-stone-300 bg-white px-4 py-3 lg:sticky lg:bottom-4 lg:mt-6 lg:rounded-3xl " +
+  "lg:border lg:px-6 lg:py-4 lg:shadow-sm";
+const MAIN_CLASSES = "min-h-screen bg-stone-50 text-stone-900 lg:pb-16";
 const BAR_ROW_CLASSES =
   "mx-auto flex max-w-5xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4";
 const ORDERS = [

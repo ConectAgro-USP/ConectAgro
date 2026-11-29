@@ -1,25 +1,60 @@
-import { useState, type SubmitEvent } from "react";
+import { type ReactNode, type SubmitEvent, useState } from "react";
+import { Link } from "react-router";
 import { updateBuyerLink } from "../api/profiles";
 import { useAuth } from "../auth/AuthContext";
-import { AuthLayout } from "../components/AuthLayout";
 import { BuildingCard } from "../components/BuildingCard";
 import { BuildingLinkFields } from "../components/BuildingLinkFields";
 import { PrimaryButton, SecondaryButton } from "../components/Button";
+import { buttonClasses } from "../components/buttonClasses";
 import { FormError } from "../components/FormError";
 import { useAction } from "../hooks/useAction";
 import { useBuildingLink } from "../hooks/useBuildingLink";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useFocusWithoutScroll } from "../hooks/useFocusWithoutScroll";
-import { useLogout } from "../hooks/useLogout";
+import { useLinkStatusRefresh } from "../hooks/useLinkStatusRefresh";
 
-type Run = (action: () => Promise<void>) => void;
+const HOME_LINK_CLASSES = `flex items-center ${buttonClasses("primary")}`;
+
+interface LinkPageProps {
+  title: string;
+  // a tela que troca de conteúdo leva o foco ao título por este id
+  titleId?: string;
+  children: ReactNode;
+}
+
+// página do app numa coluna estreita, o cabeçalho já mostra a logo
+function LinkPage({ title, titleId, children }: Readonly<LinkPageProps>) {
+  return (
+    <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
+      <div className="mx-auto max-w-lg px-4 sm:px-6">
+        <h1
+          id={titleId}
+          tabIndex={titleId ? -1 : undefined}
+          className="pt-6 pb-8 text-center text-3xl font-extrabold text-balance sm:pt-8 sm:text-4xl"
+        >
+          {title}
+        </h1>
+        {children}
+      </div>
+    </main>
+  );
+}
+
+function HomeLink() {
+  return (
+    <Link to="/" className={HOME_LINK_CLASSES}>
+      Voltar à página principal
+    </Link>
+  );
+}
 
 interface LinkRequestFormProps {
   title: string;
   titleId?: string;
   intro: string;
   initialCnpj: string;
-  // o botão ao lado do Pedir vínculo, que pode usar o mesmo run do pedido
-  secondary: { label: string; onClick: (run: Run) => void };
+  // sem ele o formulário oferece a volta à página principal
+  onCancel?: () => void;
   onSaved?: () => void;
 }
 
@@ -28,7 +63,7 @@ function LinkRequestForm({
   titleId,
   intro,
   initialCnpj,
-  secondary,
+  onCancel,
   onSaved,
 }: Readonly<LinkRequestFormProps>) {
   const { user, saveProfile } = useAuth();
@@ -53,21 +88,30 @@ function LinkRequestForm({
   }
 
   return (
-    <AuthLayout title={title} titleId={titleId}>
+    <LinkPage title={title} titleId={titleId}>
       <form onSubmit={handleSubmit} className="space-y-6">
         <p>{intro}</p>
         <BuildingLinkFields link={link} />
         <FormError message={error} />
-        <div className="flex gap-3">
-          <SecondaryButton disabled={pending} onClick={() => secondary.onClick(run)}>
-            {secondary.label}
-          </SecondaryButton>
-          <PrimaryButton disabled={pending} className="flex-1">
-            Pedir vínculo
-          </PrimaryButton>
-        </div>
+        {onCancel ? (
+          <div className="flex gap-3">
+            <SecondaryButton disabled={pending} onClick={onCancel}>
+              Cancelar
+            </SecondaryButton>
+            <PrimaryButton disabled={pending} className="flex-1">
+              Pedir vínculo
+            </PrimaryButton>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-4">
+            <PrimaryButton disabled={pending} className="w-full">
+              Pedir vínculo
+            </PrimaryButton>
+            <HomeLink />
+          </div>
+        )}
       </form>
-    </AuthLayout>
+    </LinkPage>
   );
 }
 
@@ -80,63 +124,50 @@ function SwitchBuilding({ onClose }: Readonly<{ onClose: () => void }>) {
       titleId={titleId}
       intro="Escolha o novo prédio. O pedido atual sai e o síndico do novo prédio recebe o seu pedido."
       initialCnpj=""
-      secondary={{ label: "Cancelar", onClick: onClose }}
+      onCancel={onClose}
       onSaved={onClose}
     />
   );
 }
 
 export function PendingLink() {
-  const { user, refreshUser } = useAuth();
-  const logout = useLogout();
-  const { error, pending, run } = useAction();
+  const { user } = useAuth();
   const [switching, setSwitching] = useState(false);
   const building = user?.buyer?.apartment;
+  useDocumentTitle("Aguardando aprovação");
+  useLinkStatusRefresh();
 
   if (switching) {
     return <SwitchBuilding onClose={() => setSwitching(false)} />;
   }
 
   return (
-    <AuthLayout title="Aguardando aprovação">
+    <LinkPage title="Aguardando aprovação">
       <div className="space-y-6">
         <p>
           Seu pedido de vínculo foi enviado ao síndico. Assim que for aprovado, você poderá
           usar o ConectAgro.
         </p>
         {building && <BuildingCard building={building} />}
-        <SecondaryButton size="compact" disabled={pending} onClick={() => setSwitching(true)}>
-          Trocar de prédio
-        </SecondaryButton>
-        <FormError message={error} />
-        <div className="flex gap-3">
-          <SecondaryButton disabled={pending} onClick={() => run(logout)}>
-            Sair
-          </SecondaryButton>
-          <PrimaryButton
-            type="button"
-            disabled={pending}
-            onClick={() => run(refreshUser)}
-            className="flex-1"
-          >
-            Atualizar
-          </PrimaryButton>
+        <div className="flex flex-col items-center gap-4">
+          <SecondaryButton onClick={() => setSwitching(true)}>Trocar de prédio</SecondaryButton>
+          <HomeLink />
         </div>
       </div>
-    </AuthLayout>
+    </LinkPage>
   );
 }
 
 export function RejectedLink() {
   const { user } = useAuth();
-  const logout = useLogout();
+  useDocumentTitle("Vínculo recusado");
+  useLinkStatusRefresh();
 
   return (
     <LinkRequestForm
       title="Vínculo recusado"
       intro="O síndico recusou seu pedido. Confira os dados e peça de novo, ou escolha outro prédio."
       initialCnpj={user?.buyer?.apartment?.building_cnpj ?? ""}
-      secondary={{ label: "Sair", onClick: (run) => run(logout) }}
     />
   );
 }

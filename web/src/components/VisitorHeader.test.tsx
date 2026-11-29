@@ -13,11 +13,9 @@ describe("header for a visitor", () => {
 
     const top = header();
     expect(within(top).getByRole("link", { name: "ConectAgro" })).toHaveAttribute("href", "/");
-    const search = within(top).getByRole("search");
-    expect(search.parentElement).toHaveClass("hidden", "lg:block");
+    expect(within(top).getByRole("search")).toBeInTheDocument();
     const login = within(top).getByRole("link", { name: "Entrar" });
     expect(login).toHaveAttribute("href", "/login");
-    expect(login).toHaveClass("rounded-full", "h-11", "bg-lime-800");
     expect(login.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 

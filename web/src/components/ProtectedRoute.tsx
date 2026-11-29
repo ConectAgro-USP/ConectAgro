@@ -4,7 +4,7 @@ import type { ProfileType } from "../api/profiles";
 import { useAuth } from "../auth/AuthContext";
 import { loginPathFrom } from "../auth/returnPath";
 import { PendingLink, RejectedLink } from "../pages/BuildingLink";
-import { NoAccess } from "../pages/NotFound";
+import { NotFound } from "../pages/NotFound";
 import { ProfileSetup } from "../pages/ProfileSetup";
 
 interface ProtectedRouteProps {
@@ -12,12 +12,15 @@ interface ProtectedRouteProps {
   allowedProfiles?: ProfileType[];
   // a página inicial e a do produto abrem também para quem não entrou
   openToVisitors?: boolean;
+  // deixa passar o morador pendente ou recusado, como no catálogo e no perfil
+  allowUnlinked?: boolean;
 }
 
 export function ProtectedRoute({
   children,
   allowedProfiles,
   openToVisitors = false,
+  allowUnlinked = false,
 }: Readonly<ProtectedRouteProps>) {
   const { user, profileType, linkStatus, loading, sessionError } = useAuth();
   const location = useLocation();
@@ -27,9 +30,10 @@ export function ProtectedRoute({
   if (!user && openToVisitors) return children;
   if (!user) return <Navigate to={loginPathFrom(location)} replace />;
   if (!profileType) return <ProfileSetup />;
+  if (allowedProfiles && !allowedProfiles.includes(profileType)) return <NotFound />;
+  if (allowUnlinked) return children;
   if (linkStatus === "PENDENTE") return <PendingLink />;
   if (linkStatus === "RECUSADO") return <RejectedLink />;
-  if (allowedProfiles && !allowedProfiles.includes(profileType)) return <NoAccess />;
 
   return children;
 }

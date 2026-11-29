@@ -58,21 +58,23 @@ describe("logged in users keep their start", () => {
     expect(screen.queryByRole("link", { name: "Entrar" })).not.toBeInTheDocument();
   });
 
-  it.each(["/", "/produtos/prod-123"])("shows a pending resident the wait at %s", (url) => {
-    openAs(url, anaAsBuyer("PENDENTE"));
-
-    expect(screen.getByRole("heading", { name: "Aguardando aprovação" })).toBeVisible();
-  });
-
-  it("shows a refused resident the new link request", () => {
+  it("gives a refused resident the catalog", async () => {
     openAs("/", anaAsBuyer("RECUSADO"));
 
-    expect(screen.getByRole("heading", { name: "Vínculo recusado" })).toBeVisible();
+    expect(await screen.findByText("1 produto")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Vínculo recusado" })).not.toBeInTheDocument();
   });
 
-  it("still tells another profile it has no access", () => {
+  it("gives a refused resident the product page", async () => {
+    openAs("/produtos/prod-123", anaAsBuyer("RECUSADO"));
+
+    expect(await screen.findByRole("heading", { name: "Mandioca Natural" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Vínculo recusado" })).not.toBeInTheDocument();
+  });
+
+  it("still shows another profile page not found", () => {
     openAs("/necessidades", anaAsFarmer);
 
-    expect(screen.getByRole("heading", { name: "Você não tem acesso a esta página" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
   });
 });

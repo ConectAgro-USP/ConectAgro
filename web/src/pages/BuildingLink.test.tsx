@@ -24,43 +24,23 @@ const bauru: ApartmentMatch = {
 };
 
 describe("PendingLink", () => {
-  it("shows the building and reloads the session", async () => {
+  it("shows the building and reloads the session on open", () => {
     const auth = fakeAuth({ user: anaAsBuyer("PENDENTE") });
     renderWithAuth(<PendingLink />, auth);
-
-    await userEvent.click(screen.getByRole("button", { name: "Atualizar" }));
 
     expect(screen.getByRole("heading", { name: "Aguardando aprovação" })).toBeInTheDocument();
     expect(screen.getByText("Cond. Village Vila Verde")).toBeInTheDocument();
     expect(auth.refreshUser).toHaveBeenCalledOnce();
   });
 
-  it("shows why the session could not be reloaded", async () => {
-    const refreshUser = vi.fn().mockRejectedValue(new ApiError(503, "Tente mais tarde"));
+  it("keeps the wait when the session could not be reloaded", async () => {
+    const failure = new ApiError(503, "Tente mais tarde");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const refreshUser = vi.fn().mockRejectedValue(failure);
     renderWithAuth(<PendingLink />, fakeAuth({ user: anaAsBuyer("PENDENTE"), refreshUser }));
 
-    await userEvent.click(screen.getByRole("button", { name: "Atualizar" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("Tente mais tarde");
-  });
-
-  it("keeps the buttons disabled while the session reloads", async () => {
-    const refreshUser = vi.fn(() => new Promise<void>(() => {}));
-    renderWithAuth(<PendingLink />, fakeAuth({ user: anaAsBuyer("PENDENTE"), refreshUser }));
-
-    await userEvent.click(screen.getByRole("button", { name: "Atualizar" }));
-
-    expect(screen.getByRole("button", { name: "Atualizar" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Sair" })).toBeDisabled();
-  });
-
-  it("logs out while waiting", async () => {
-    const auth = fakeAuth({ user: anaAsBuyer("PENDENTE") });
-    renderWithAuth(<PendingLink />, auth);
-
-    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
-
-    expect(auth.logout).toHaveBeenCalledOnce();
+    await waitFor(() => expect(logged).toHaveBeenCalledWith(failure));
+    expect(screen.getByRole("heading", { name: "Aguardando aprovação" })).toBeInTheDocument();
   });
 });
 
@@ -135,16 +115,15 @@ describe("RejectedLink", () => {
     await userEvent.click(screen.getByRole("button", { name: "Pedir vínculo" }));
 
     expect(screen.getByRole("button", { name: "Pedir vínculo" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Sair" })).toBeDisabled();
   });
 
-  it("logs out from the rejected link", async () => {
+  it("offers the way back home in place of the logout", async () => {
     stubFetch(jsonResponse([villageVilaVerdeMatch]));
-    const auth = fakeAuth({ user: anaAsBuyer("RECUSADO") });
-    renderWithAuth(<RejectedLink />, auth);
+    renderWithAuth(<RejectedLink />, fakeAuth({ user: anaAsBuyer("RECUSADO") }));
 
-    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
-
-    expect(auth.logout).toHaveBeenCalledOnce();
+    const home = screen.getByRole("link", { name: "Voltar à página principal" });
+    expect(home).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("button", { name: "Sair" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Cond. Village Vila Verde")).toBeInTheDocument();
   });
 });

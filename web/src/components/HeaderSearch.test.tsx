@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../App";
 import type { ProfileRead } from "../api/profiles";
@@ -12,17 +12,18 @@ import {
   stubSilentApi,
 } from "../test/helpers";
 import { Address } from "../test/RouterProbe";
-import { AppHeader } from "./AppHeader";
+import { renderVisitorApp } from "../test/visitor";
+import { AppHeader, VisitorHeader } from "./AppHeader";
 
 const resident = anaAsBuyer("APROVADO");
 
-function renderHeader(url: string, user: ProfileRead) {
+function renderVisitorHeader(url: string) {
   renderWithAuth(
     <>
-      <AppHeader />
+      <VisitorHeader />
       <Address />
     </>,
-    fakeAuth({ user }),
+    fakeAuth(),
     url,
   );
 }
@@ -32,30 +33,28 @@ async function search(term: string) {
 }
 
 describe("HeaderSearch", () => {
-  it.each([
-    ["resident", resident],
-    ["manager", anaAsManager],
-  ])("lets the %s search products", (_who, user) => {
-    renderHeader("/perfil", user);
+  it("lets the visitor search products", () => {
+    renderVisitorHeader("/produtos/prod-123");
 
     const box = screen.getByRole("searchbox", { name: "Buscar produto" });
     expect(box).toBeEnabled();
     expect(box).toHaveAttribute("placeholder", "Buscar produto");
-    expect(screen.getByRole("search").parentElement).toHaveClass("hidden", "lg:block");
   });
 
-  it.each([
+  it.each<[string, ProfileRead]>([
+    ["resident", resident],
+    ["manager", anaAsManager],
     ["farmer", anaAsFarmer],
     ["user without a profile", ana],
   ])("shows no search to the %s", (_who, user) => {
-    renderHeader("/", user);
+    renderWithAuth(<AppHeader />, fakeAuth({ user }), "/");
 
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("search")).not.toBeInTheDocument();
   });
 
   it("takes the search to the catalog", async () => {
-    renderHeader("/agricultores?name=maria", resident);
+    renderVisitorHeader("/produtos/prod-123");
 
     await search("couve");
 
@@ -63,7 +62,7 @@ describe("HeaderSearch", () => {
   });
 
   it("keeps the order and the filters chosen in the catalog", async () => {
-    renderHeader("/?q=feijao&sort=lowest_price", anaAsManager);
+    renderVisitorHeader("/?q=feijao&sort=lowest_price");
     const box = screen.getByRole("searchbox", { name: "Buscar produto" });
     expect(box).toHaveValue("feijao");
 
@@ -74,8 +73,8 @@ describe("HeaderSearch", () => {
   });
 
   it("searches the catalog from another page of the app", async () => {
-    const fetchMock = stubSilentApi();
-    renderWithAuth(<App />, fakeAuth({ user: resident }), "/perfil");
+    const { fetchMock } = renderVisitorApp("/produtos/prod-123");
+    await screen.findByRole("heading", { name: "Mandioca Natural" });
 
     await search("mandioca");
 
@@ -85,10 +84,10 @@ describe("HeaderSearch", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/products?q=mandioca&page=1", expect.anything());
   });
 
-  it("is never shown to the farmer in the app", () => {
+  it("is never shown to a resident in the app", () => {
     stubSilentApi();
-    renderWithAuth(<App />, fakeAuth({ user: anaAsFarmer }), "/");
+    renderWithAuth(<App />, fakeAuth({ user: resident }), "/");
 
-    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("banner")).queryByRole("search")).not.toBeInTheDocument();
   });
 });

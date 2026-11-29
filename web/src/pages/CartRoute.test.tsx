@@ -28,7 +28,7 @@ describe("Cart route", () => {
     stubSilentApi();
     renderWithAuth(<App />, fakeAuth({ user }), "/carrinho");
 
-    expect(screen.getByRole("heading", { name: "Você não tem acesso a esta página" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Carrinho" })).not.toBeInTheDocument();
   });
 });

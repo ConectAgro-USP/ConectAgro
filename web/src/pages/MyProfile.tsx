@@ -8,6 +8,7 @@ import { PageTitle } from "../components/PageTitle";
 import { ProfileCard } from "../components/ProfileCard";
 import { TextField } from "../components/TextField";
 import { useAction } from "../hooks/useAction";
+import { useLinkStatusRefresh } from "../hooks/useLinkStatusRefresh";
 import { PhoneFields } from "./profile/PhoneFields";
 
 interface ProfileFields {
@@ -64,6 +65,7 @@ function readProfileUpdate(user: ProfileRead, fields: ProfileFields): ProfileUpd
 
 export function MyProfile() {
   const { user } = useAuth();
+  useLinkStatusRefresh();
 
   // a ProtectedRoute só mostra esta página com o usuário carregado
   if (!user) {

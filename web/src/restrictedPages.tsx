@@ -44,6 +44,9 @@ export const PROFILE_DESTINATION: NavDestination = {
   icon: UserIcon,
 };
 
+// o pedido de vínculo do morador, sem link no menu
+export const LINK_STATUS_PATH = "/vinculo";
+
 // as rotas e os links saem daqui, então só quem pode abrir a página vê o link
 export const RESTRICTED_PAGES: RestrictedPage[] = [
   {
