@@ -11,7 +11,7 @@ export const tita: Resident = {
   link_status: "PENDENTE",
   // ainda é 31 de outubro em Brasília
   link_requested_at: "2026-11-01T02:00:00Z",
-  user: { name: "Tita Russell", email: "tita@example.com" },
+  user: { name: "Tita Russell", email: "tita@example.com", picture_url: null },
 };
 
 export const bia: Resident = {
@@ -20,7 +20,7 @@ export const bia: Resident = {
   unit: "21",
   link_status: "PENDENTE",
   link_requested_at: "2026-11-10T14:00:00Z",
-  user: { name: "Bia Lima", email: "bia@example.com" },
+  user: { name: "Bia Lima", email: "bia@example.com", picture_url: null },
 };
 
 // depois da resposta do síndico a API não manda mais o e-mail
@@ -30,14 +30,14 @@ export const caio: Resident = {
   unit: "14",
   link_status: "APROVADO",
   link_requested_at: "2026-10-20T14:00:00Z",
-  user: { name: "Caio Nogueira", email: null },
+  user: { name: "Caio Nogueira", email: null, picture_url: null },
 };
 
 export const davi: Resident = {
   ...caio,
   public_id: "morador-4",
   link_status: "RECUSADO",
-  user: { name: "Davi Rocha", email: null },
+  user: { name: "Davi Rocha", email: null, picture_url: null },
 };
 
 // o erro simula a rede fora do ar, e a promessa deixa a resposta para depois

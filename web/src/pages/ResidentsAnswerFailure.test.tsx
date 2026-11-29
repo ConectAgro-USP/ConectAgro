@@ -10,7 +10,7 @@ const BEFORE = { page_size: 2, total: 4, total_pages: 2 };
 const AFTER = { page_size: 2, total: 3, total_pages: 2 };
 
 function pending(id: number, name: string): Resident {
-  return { ...tita, public_id: `morador-${id}`, user: { name, email: `${id}@example.com` } };
+  return { ...tita, public_id: `morador-${id}`, user: { name, email: `${id}@example.com`, picture_url: null } };
 }
 
 const ana = pending(1, "Ana Alves");

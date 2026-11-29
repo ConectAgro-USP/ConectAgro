@@ -3,8 +3,8 @@ import { DISTANCES, searchNearbyFarmers, type FarmerFilters } from "../api/farme
 import { SecondaryButton } from "../components/Button";
 import { FarmerCard } from "../components/farmers/FarmerCard";
 import { FormError } from "../components/FormError";
+import { PageTitle } from "../components/PageTitle";
 import { ShowMore } from "../components/ShowMore";
-import { TitleBar } from "../components/TitleBar";
 import { formatCount } from "../format";
 import { useInterestLookup } from "../hooks/useInterestLookup";
 import { usePages } from "../hooks/usePages";
@@ -63,8 +63,8 @@ export function NearbyFarmers() {
 
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
-      <TitleBar title="Agricultores" />
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <PageTitle title="Agricultores" />
         <div className="space-y-4 border-b border-stone-300 py-8">
           <FarmerFilterFields filters={filters} onChange={changeFilters} />
           {/* a BrasilAPI dá o centro da cidade para muitos CEPs, então a conta é aproximada */}

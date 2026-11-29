@@ -19,8 +19,8 @@ import { SecondaryButton } from "../components/Button";
 import { buttonClasses } from "../components/buttonClasses";
 import { CARD_SURFACE } from "../components/surface";
 import { FormError } from "../components/FormError";
+import { PageTitle } from "../components/PageTitle";
 import { ShowMore, type PagedList } from "../components/ShowMore";
-import { TitleBar } from "../components/TitleBar";
 import {
   editReviewPath,
   FROM_APP,
@@ -337,8 +337,12 @@ export function Reviews() {
 
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
-      <TitleBar title={TITLES[view.kind]} back={view.kind === "list" ? undefined : BACK_TO_LIST} />
-      <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <PageTitle
+          title={TITLES[view.kind]}
+          back={view.kind === "list" ? undefined : BACK_TO_LIST}
+          className="pb-6"
+        />
         <output className="block text-lg text-stone-600">
           {reviews.loading || searching ? "Carregando..." : ""}
         </output>

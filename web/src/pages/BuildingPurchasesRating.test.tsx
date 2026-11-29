@@ -15,6 +15,7 @@ const mariaToRate: Reviewable = {
   purchase_public_id: "compra-1",
   farmer_public_id: "agricultor-2",
   farmer_short_name: "Maria F.",
+  farmer_picture_url: null,
   delivered_at: "2026-11-11T15:00:00Z",
   product_names: ["Tomate"],
 };

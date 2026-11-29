@@ -101,7 +101,7 @@ describe("Dashboard, catalog of the resident and the manager", () => {
   it("keeps the farmer's home without the catalog", () => {
     const fetchMock = renderHome(anaAsFarmer);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Início" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Olá, Ana" })).toBeInTheDocument();
     expect(screen.queryByText("Produtos disponíveis")).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalledWith(
       expect.stringMatching(/^\/api\/products\?/),

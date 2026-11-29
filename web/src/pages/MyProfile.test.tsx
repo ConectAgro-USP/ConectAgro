@@ -25,7 +25,7 @@ const farmer: ProfileRead = {
   ...ana,
   ...PHONES,
   profile_type: "farmer",
-  farmer: { farm_name: "Sítio Boa Vista", zip_code: "01310200" },
+  farmer: { public_id: "agricultor-1", farm_name: "Sítio Boa Vista", zip_code: "01310200" },
 };
 const manager: ProfileRead = {
   ...ana,

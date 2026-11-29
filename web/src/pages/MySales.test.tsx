@@ -18,7 +18,7 @@ import { MySales } from "./MySales";
 const farmer: ProfileRead = {
   ...ana,
   profile_type: "farmer",
-  farmer: { farm_name: "Sítio Boa Vista", zip_code: "01310200" },
+  farmer: { public_id: "agricultor-1", farm_name: "Sítio Boa Vista", zip_code: "01310200" },
 };
 
 const mandioca: PurchaseItem = {

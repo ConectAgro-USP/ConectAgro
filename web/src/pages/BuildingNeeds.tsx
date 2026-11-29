@@ -5,10 +5,10 @@ import type { BuildingNeed } from "../api/interests";
 import { BOTTOM_BAR_OFFSET } from "../components/BottomNav";
 import { PrimaryButton, SecondaryButton } from "../components/Button";
 import { FormError } from "../components/FormError";
+import { PageTitle } from "../components/PageTitle";
 import { ProductPicture } from "../components/ProductPicture";
 import { ShowMore } from "../components/ShowMore";
 import { CARD_SURFACE } from "../components/surface";
-import { TitleBar } from "../components/TitleBar";
 import { ToggleGroup } from "../components/ToggleGroup";
 import {
   formatCount,
@@ -160,8 +160,8 @@ export function BuildingNeeds() {
   return (
     // a barra presa no celular não pode cobrir o fim da lista
     <main className={`${MAIN_CLASSES} ${selected.length > 0 ? "pb-40" : "pb-16"}`}>
-      <TitleBar title="Necessidades do prédio" />
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <PageTitle title="Necessidades do prédio" />
         <ToggleGroup
           label="Ordenar por quantidade total"
           options={ORDERS}

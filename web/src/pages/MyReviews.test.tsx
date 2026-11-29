@@ -1,27 +1,31 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReceivedReview, ReceivedReviews } from "../api/reviews";
+import type { OwnReceivedReview, ReceivedReviews } from "../api/reviews";
 import { anaAsFarmer, fakeAuth, jsonResponse, renderWithAuth, stubFetch } from "../test/helpers";
 import { MyReviews } from "./MyReviews";
 
-const praised: ReceivedReview = {
+const praised: OwnReceivedReview = {
   public_id: "avaliacao-1",
   rating: 5,
   comment: "Mandioca de qualidade.",
+  product_names: ["Mandioca"],
+  delivered_at: "2026-10-19T14:00:00Z",
   created_at: "2026-10-20T14:00:00Z",
   updated_at: null,
 };
 
 // ainda é 31 de dezembro de 2025 em Brasília
-const silent: ReceivedReview = {
+const silent: OwnReceivedReview = {
   public_id: "avaliacao-2",
   rating: 4,
   comment: "",
+  product_names: ["Alface"],
+  delivered_at: null,
   created_at: "2026-01-01T02:00:00Z",
   updated_at: null,
 };
 
-function received(...reviews: ReceivedReview[]): ReceivedReviews {
+function received(...reviews: OwnReceivedReview[]): ReceivedReviews {
   const sum = reviews.reduce((total, review) => total + review.rating, 0);
   const average = reviews.length === 0 ? null : Number((sum / reviews.length).toFixed(2));
   return { average_rating: average, reviews_count: reviews.length, reviews };

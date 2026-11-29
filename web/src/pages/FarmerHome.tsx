@@ -7,7 +7,6 @@ import { listSales } from "../api/sales";
 import { useAuth } from "../auth/AuthContext";
 import { buttonClasses } from "../components/buttonClasses";
 import { CARD_SURFACE } from "../components/surface";
-import { TitleBar } from "../components/TitleBar";
 import { useLoaded } from "../hooks/useLoaded";
 import { ProductsSummary, RatingSummary, SalesSummary } from "./home/Summaries";
 import { SummaryCard } from "./home/SummaryCard";
@@ -47,12 +46,11 @@ export function FarmerHome() {
 
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
-      <TitleBar title="Início" />
-      <div className="mx-auto max-w-5xl space-y-8 px-4 pt-8 sm:px-6">
+      <div className="mx-auto max-w-5xl space-y-8 px-4 pt-6 sm:px-6 sm:pt-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-2xl font-bold sm:text-3xl">
+          <h1 className="text-3xl font-extrabold wrap-anywhere sm:text-4xl">
             {firstName ? `Olá, ${firstName}` : "Olá"}
-          </p>
+          </h1>
           {!noProducts && (
             <Link to={NEW_PRODUCT_PATH} className={ADD_CLASSES}>
               <PlusIcon aria-hidden="true" className="size-6" />

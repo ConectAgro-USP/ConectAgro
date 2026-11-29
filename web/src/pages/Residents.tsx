@@ -2,10 +2,10 @@ import type { LinkStatus } from "../api/profiles";
 import { approveResident, rejectResident, type Resident } from "../api/residents";
 import { SecondaryButton } from "../components/Button";
 import { FormError } from "../components/FormError";
+import { PageTitle } from "../components/PageTitle";
 import { ResidentCard } from "../components/ResidentCard";
 import { ShowMore } from "../components/ShowMore";
 import { ToggleGroup } from "../components/ToggleGroup";
-import { TitleBar } from "../components/TitleBar";
 import { useAction } from "../hooks/useAction";
 import { useResidents } from "../hooks/useResidents";
 
@@ -76,8 +76,8 @@ export function Residents() {
 
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
-      <TitleBar title="Moradores" />
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <PageTitle title="Moradores" />
         <ToggleGroup
           label="Situação dos moradores"
           hideLabel

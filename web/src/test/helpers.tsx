@@ -7,6 +7,7 @@ import { AuthContext, type AuthContextValue } from "../auth/AuthContext";
 export const ana: ProfileRead = {
   name: "Ana Souza",
   email: "ana@example.com",
+  picture_url: null,
   cellphone: null,
   homephone: null,
   profile_type: null,
@@ -37,7 +38,7 @@ export function anaAsBuyer(linkStatus: LinkStatus): ProfileRead {
 export const anaAsFarmer: ProfileRead = {
   ...ana,
   profile_type: "farmer",
-  farmer: { farm_name: "Sítio Boa Vista", zip_code: "01310200" },
+  farmer: { public_id: "agricultor-1", farm_name: "Sítio Boa Vista", zip_code: "01310200" },
 };
 
 export const anaAsManager: ProfileRead = {

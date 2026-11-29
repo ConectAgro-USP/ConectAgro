@@ -2,10 +2,10 @@ import { listReceivedReviews, type ReceivedReview, type ReceivedReviews } from "
 import { SecondaryButton } from "../components/Button";
 import { CARD_SURFACE } from "../components/surface";
 import { FormError } from "../components/FormError";
+import { PageTitle } from "../components/PageTitle";
 import { AverageRating } from "../components/reviews/AverageRating";
 import { averageOf } from "../components/reviews/average";
 import { RatingStars } from "../components/reviews/StarRating";
-import { TitleBar } from "../components/TitleBar";
 import { formatCount, formatFullDay } from "../format";
 import { useLoaded } from "../hooks/useLoaded";
 
@@ -46,8 +46,8 @@ export function MyReviews() {
 
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
-      <TitleBar title="Minhas avaliações" />
-      <div className="mx-auto max-w-3xl px-4 pt-4 sm:px-6">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <PageTitle title="Minhas avaliações" />
         <output className="mt-4 block text-lg text-stone-600">
           {loading ? "Carregando..." : ""}
         </output>

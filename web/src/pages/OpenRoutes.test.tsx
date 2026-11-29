@@ -36,7 +36,7 @@ describe("logged in users keep their start", () => {
   it("gives the farmer the farmer home", () => {
     openAs("/", anaAsFarmer);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Início" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Olá, Ana" })).toBeVisible();
     expect(screen.queryByRole("link", { name: "Entrar" })).not.toBeInTheDocument();
   });
 

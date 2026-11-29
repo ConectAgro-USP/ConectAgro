@@ -52,7 +52,7 @@ export function HistoryCard({
       <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
         <div className="flex min-w-0 flex-1 basis-64 items-center gap-5">
           {avatars && (
-            <div aria-hidden="true" className="flex -space-x-3">
+            <div className="flex -space-x-3">
               {people.map((name) => <Avatar key={name} name={name} />)}
             </div>
           )}

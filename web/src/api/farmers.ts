@@ -20,6 +20,7 @@ export interface FarmerFilters {
 export interface NearbyFarmer {
   public_id: string;
   name: string;
+  picture_url: string | null;
   farm_name: string | null;
   // vazia quando o agricultor ou o prédio não tem o CEP no mapa
   distance_km: number | null;

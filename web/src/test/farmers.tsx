@@ -11,6 +11,7 @@ export const FIRST_SEARCH = "/api/farmers?max_distance_km=15&page=1&page_size=10
 export const maria: NearbyFarmer = {
   public_id: "agricultor-1",
   name: "Maria S.",
+  picture_url: null,
   farm_name: "Sítio Boa Vista",
   distance_km: 3.14,
   available_products_count: 2,
@@ -22,6 +23,7 @@ export const maria: NearbyFarmer = {
 export const joao: NearbyFarmer = {
   public_id: "agricultor-2",
   name: "João V.",
+  picture_url: null,
   farm_name: null,
   distance_km: 12,
   available_products_count: 1,

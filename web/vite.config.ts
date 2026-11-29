@@ -18,7 +18,7 @@ export default defineConfig({
     globals: true,
     // sem isso o fetch falso de um teste continua valendo nos seguintes
     unstubGlobals: true,
-    setupFiles: "@testing-library/jest-dom/vitest",
+    setupFiles: ["@testing-library/jest-dom/vitest", "./src/test/animationEvent.ts"],
     coverage: {
       // O SonarCloud lê a cobertura do frontend no lcov.info
       reporter: ["text", "lcovonly"],

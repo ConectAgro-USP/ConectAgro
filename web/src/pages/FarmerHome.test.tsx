@@ -34,8 +34,7 @@ describe("FarmerHome, with sales and products", () => {
   it("greets the farmer and offers to add a product", async () => {
     renderHome({ products: [orange] });
 
-    expect(screen.getByRole("heading", { level: 1, name: "Início" })).toBeInTheDocument();
-    expect(screen.getByText("Olá, Ana")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Olá, Ana" })).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Cadastrar produto" })).toHaveAttribute(
       "href",
       "/meus-produtos?novo=1",

@@ -29,6 +29,7 @@ export interface BuyerRead {
 }
 
 export interface FarmerRead {
+  public_id: string;
   farm_name: string | null;
   zip_code: string;
 }
@@ -36,6 +37,7 @@ export interface FarmerRead {
 export interface ProfileRead {
   name: string;
   email: string;
+  picture_url: string | null;
   cellphone: string | null;
   homephone: string | null;
   profile_type: ProfileType | null;

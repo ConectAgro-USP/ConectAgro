@@ -4,9 +4,9 @@ import { useAuth } from "../auth/AuthContext";
 import { PrimaryButton, SecondaryButton } from "../components/Button";
 import { FormError } from "../components/FormError";
 import { FormSection } from "../components/FormSection";
+import { PageTitle } from "../components/PageTitle";
 import { ProfileCard } from "../components/ProfileCard";
 import { TextField } from "../components/TextField";
-import { TitleBar } from "../components/TitleBar";
 import { useAction } from "../hooks/useAction";
 import { PhoneFields } from "./profile/PhoneFields";
 
@@ -100,8 +100,8 @@ function ProfileEditor({ user }: Readonly<{ user: ProfileRead }>) {
 
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
-      <TitleBar title="Meu perfil" />
-      <div className="mx-auto max-w-3xl px-4 pt-8 sm:px-6">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <PageTitle title="Meu perfil" className="pb-6" />
         <ProfileCard user={user} />
         <form onSubmit={handleSubmit} className="mt-6">
           {/* travados enquanto salva: o que fosse digitado não iria no pedido */}
