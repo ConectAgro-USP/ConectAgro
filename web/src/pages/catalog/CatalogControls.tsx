@@ -1,20 +1,22 @@
-import { FunnelIcon } from "lucide-react";
-import { useId, useState, type SubmitEvent } from "react";
-import { CATALOG_SORTS, type CatalogFilters, type CatalogSort } from "../../api/products";
+import { CheckIcon, FunnelIcon } from "lucide-react";
+import { useEffect, useId, useRef, useState, type SubmitEvent } from "react";
+import { CATALOG_SORTS, type CatalogFilters } from "../../api/products";
 import { PrimaryButton } from "../../components/Button";
 import { TextField } from "../../components/TextField";
 import { useSyncedValue } from "../../hooks/useSyncedValue";
 import { parseQuantity, SORT_LABELS } from "./catalogParams";
 
-const SELECT_CLASSES =
-  "h-14 w-full rounded-lg border border-stone-400 bg-white px-4 text-lg focus:border-lime-800 " +
-  "focus:outline-1 focus:outline-lime-800 sm:w-60";
 const FILTER_BUTTON_CLASSES =
-  "flex h-14 shrink-0 items-center gap-2 rounded-full border border-stone-400 bg-white px-5 " +
+  "flex h-14 w-full items-center justify-center gap-2 rounded-lg border border-stone-400 bg-white px-5 " +
   "font-bold focus-visible:outline-2 focus-visible:outline-offset-2 " +
   "focus-visible:outline-lime-800 aria-expanded:border-lime-800 aria-expanded:bg-lime-100 " +
-  "aria-expanded:text-lime-900 sm:hidden";
-const PANEL_CLASSES = "w-full gap-4 sm:flex sm:w-auto sm:flex-1 sm:flex-wrap sm:items-end";
+  "aria-expanded:text-lime-900 lg:hidden";
+const PANEL_CLASSES =
+  "gap-6 rounded-xl border border-stone-300 bg-white p-5 shadow-sm lg:grid";
+const SORT_BUTTON_CLASSES =
+  "flex min-h-14 w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left " +
+  "text-lg font-bold focus-visible:outline-2 focus-visible:outline-offset-2 " +
+  "focus-visible:outline-lime-800";
 
 interface CatalogControlsProps {
   filters: CatalogFilters;
@@ -27,11 +29,21 @@ function activeCount(filters: CatalogFilters): number {
 
 export function CatalogControls({ filters, onChange }: Readonly<CatalogControlsProps>) {
   const [open, setOpen] = useState(false);
-  const sortId = useId();
   const panelId = useId();
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
   const active = activeCount(filters);
   const [day, setDay] = useSyncedValue(filters.expirationFrom);
   const [quantity, setQuantity] = useSyncedValue(String(filters.minQuantity ?? ""));
+
+  useEffect(() => {
+    if (open) {
+      wasOpen.current = true;
+    } else if (wasOpen.current) {
+      filterButtonRef.current?.focus();
+      wasOpen.current = false;
+    }
+  }, [open]);
 
   function apply(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,26 +52,9 @@ export function CatalogControls({ filters, onChange }: Readonly<CatalogControlsP
   }
 
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      {/* até 1024 px a ordem fica numa linha e os filtros na de baixo */}
-      <div className="min-w-0 flex-1 sm:w-full sm:flex-none lg:w-60">
-        <label htmlFor={sortId} className="mb-2 block font-bold">
-          Ordenar por
-        </label>
-        <select
-          id={sortId}
-          value={filters.sort}
-          onChange={(event) => onChange({ ...filters, sort: event.target.value as CatalogSort })}
-          className={SELECT_CLASSES}
-        >
-          {CATALOG_SORTS.map((sort) => (
-            <option key={sort} value={sort}>
-              {SORT_LABELS[sort]}
-            </option>
-          ))}
-        </select>
-      </div>
+    <div className="lg:sticky lg:top-6">
       <button
+        ref={filterButtonRef}
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
@@ -67,15 +62,36 @@ export function CatalogControls({ filters, onChange }: Readonly<CatalogControlsP
         className={FILTER_BUTTON_CLASSES}
       >
         <FunnelIcon aria-hidden="true" className="size-5" />
-        {active === 0 ? "Filtrar" : `Filtros (${active})`}
+        {active === 0 ? "Filtros e ordenação" : `Filtros e ordenação (${active})`}
       </button>
-      <form
+      <aside
         id={panelId}
-        aria-label="Filtros"
-        onSubmit={apply}
-        className={`${open ? "grid" : "hidden"} ${PANEL_CLASSES}`}
+        aria-label="Filtros e ordenação"
+        className={`${open ? "grid" : "hidden"} ${PANEL_CLASSES} mt-3`}
       >
-        <div className="sm:w-52">
+        <fieldset className="grid gap-3">
+          <legend className="mb-2 text-lg font-bold">Ordenar por</legend>
+          {CATALOG_SORTS.map((sort) => {
+            const selected = filters.sort === sort;
+            return (
+              <button
+                key={sort}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onChange({ ...filters, sort })}
+                className={`${SORT_BUTTON_CLASSES} ${
+                  selected
+                    ? "border-lime-800 bg-lime-100 text-lime-950"
+                    : "border-stone-400 bg-white hover:bg-stone-100"
+                }`}
+              >
+                {SORT_LABELS[sort]}
+                {selected && <CheckIcon aria-hidden="true" className="size-5 shrink-0" />}
+              </button>
+            );
+          })}
+        </fieldset>
+        <form aria-label="Filtros" onSubmit={apply} className="grid gap-4">
           <TextField
             label="Vence depois de"
             type="date"
@@ -83,8 +99,6 @@ export function CatalogControls({ filters, onChange }: Readonly<CatalogControlsP
             value={day}
             onChange={(event) => setDay(event.target.value)}
           />
-        </div>
-        <div className="sm:w-44">
           <TextField
             label="Quantidade mínima"
             type="number"
@@ -95,9 +109,9 @@ export function CatalogControls({ filters, onChange }: Readonly<CatalogControlsP
             value={quantity}
             onChange={(event) => setQuantity(event.target.value)}
           />
-        </div>
-        <PrimaryButton>Aplicar filtros</PrimaryButton>
-      </form>
+          <PrimaryButton className="w-full">Aplicar filtros</PrimaryButton>
+        </form>
+      </aside>
     </div>
   );
 }

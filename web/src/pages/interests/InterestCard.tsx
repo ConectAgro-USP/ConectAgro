@@ -37,6 +37,8 @@ export function InterestCard({ interest, onSave, onRemove }: Readonly<InterestCa
   const state = interestState(interest);
   const unit = interest.product?.unit;
   const atLeastOne = `Informe uma quantidade de pelo menos ${formatQuantity(1, unit)}`;
+  const stock = interest.product?.quantity;
+  const exceedsStock = `A quantidade informada excede o estoque disponível (${formatQuantity(stock ?? 0, unit)}).`;
   const available = interest.product_status === AVAILABLE;
   // em compra não se edita, e entregue se pede de novo se estiver à venda
   const editable = available && state !== "purchase";
@@ -49,7 +51,7 @@ export function InterestCard({ interest, onSave, onRemove }: Readonly<InterestCa
   const quantityId = useId();
   const backId = useFocusWithoutScroll(confirming);
   const requested = Number(quantity);
-  const invalid = requested < 1;
+  const invalid = requested < 1 || (stock !== undefined && requested > stock);
   const reordering = state === "delivered";
   const unchanged = !reordering && requested === interest.quantity;
   const removalProps = {
@@ -120,7 +122,10 @@ export function InterestCard({ interest, onSave, onRemove }: Readonly<InterestCa
                 {reordering ? "Pedir de novo" : "Salvar"}
               </PrimaryButton>
             </div>
-            {invalid && <FormError message={atLeastOne} />}
+            {requested < 1 && <FormError message={atLeastOne} />}
+            {requested >= 1 && stock !== undefined && requested > stock && (
+              <FormError message={exceedsStock} />
+            )}
             <FormError message={save.error} />
           </form>
         ) : (

@@ -90,11 +90,13 @@ describe("Catalog", () => {
       `Nenhum produto encontrado para “${term}”. ` + "Confira a escrita ou busque outra palavra.";
     expect(await screen.findByText(found)).toBeVisible();
     expect(Object.fromEntries(api.to(PRODUCTS)[0].query)).toEqual({ q: term, page: "1" });
-    const sort = screen.getByLabelText("Ordenar por");
-    const labels = within(sort).getAllByRole("option").map((option) => option.textContent);
+    const sort = screen.getByRole("group", { name: "Ordenar por" });
+    const labels = within(sort).getAllByRole("button").map((button) => button.textContent);
     expect(labels).toEqual(SORTS);
+    const relevance = within(sort).getByRole("button", { name: "Mais relevantes" });
+    expect(relevance).toHaveAttribute("aria-pressed", "true");
 
-    await user.selectOptions(sort, "Menor preço");
+    await user.click(within(sort).getByRole("button", { name: "Menor preço" }));
     await waitFor(() => expect(api.to(PRODUCTS)).toHaveLength(2));
     const message = screen.getByText(found);
     const clear = screen.getAllByRole("button", { name: "Limpar filtros" });
