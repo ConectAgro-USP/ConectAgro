@@ -93,7 +93,8 @@ def test_farmer_profile_is_created(world, joao):
     with world.session() as db:
         user = db.exec(select(User).where(User.email == joao.email)).one()
         assert user.cpf == JOAO_CPF
-        assert (user.farmer.latitude, user.farmer.longitude) == BUILDING_POINT
+        point = (user.farmer.latitude, user.farmer.longitude)
+        assert point == BUILDING_POINT
 
 
 def test_second_profile_is_refused(joao):

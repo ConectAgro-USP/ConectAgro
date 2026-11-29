@@ -22,12 +22,12 @@ from src.services.exceptions import InvalidCredentialsError
 login_payload = {"email": "cintia@gmail.com", "password": "#NHJgrej4"}
 
 
-@pytest.fixture()
+@pytest.fixture
 def users(session: Session) -> UserRepository:
     return UserRepository(session)
 
 
-@pytest.fixture()
+@pytest.fixture
 def auth_service(users: UserRepository) -> AuthService:
     return AuthService(users)
 

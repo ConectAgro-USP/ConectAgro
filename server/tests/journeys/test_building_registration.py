@@ -87,7 +87,8 @@ def test_building_is_registered_with_one_registry_lookup(world, carla):
     assert world.cnpja.requests_for(GOOD) == 1
     with world.session() as db:
         building = db.exec(select(Apartment).where(Apartment.building_cnpj == GOOD)).one()
-        assert (building.latitude, building.longitude) == BUILDING_POINT
+        point = (building.latitude, building.longitude)
+        assert point == BUILDING_POINT
 
 
 def test_failed_change_keeps_the_building(carla):
