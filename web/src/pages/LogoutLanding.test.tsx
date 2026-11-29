@@ -30,12 +30,13 @@ describe("logout", () => {
     await expectOpenHome();
   });
 
-  it("leaves the user on the open home from the profile setup", async () => {
+  it("opens the login after leaving the profile setup", async () => {
     renderSessionApp("/interesses", ana);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Sair" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Faça login" }));
 
-    await expectOpenHome();
+    expect(await screen.findByRole("heading", { name: "Entrar" })).toBeVisible();
+    expect(screen.getByTestId("address")).toHaveTextContent(/^\/login$/);
   });
 
   it("leaves a pending resident on the open home from the header", async () => {

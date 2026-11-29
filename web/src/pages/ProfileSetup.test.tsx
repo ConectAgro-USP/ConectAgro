@@ -53,28 +53,27 @@ describe("ProfileSetup", () => {
     expect(screen.getByRole("radio", { name: "Quero comprar" })).toBeChecked();
   });
 
-  it("logs out from the profile choice", async () => {
+  it("logs out from the profile choice to log in instead", async () => {
     const auth = renderSetup();
 
-    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+    await userEvent.click(screen.getByRole("button", { name: "Faça login" }));
 
     expect(auth.logout).toHaveBeenCalledOnce();
   });
 
-  it("keeps the choice buttons disabled while logging out", async () => {
+  it("keeps the login button disabled while logging out", async () => {
     const logout = vi.fn(() => new Promise<void>(() => {}));
     renderWithAuth(<ProfileSetup />, fakeAuth({ user: ana, logout }));
 
-    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+    await userEvent.click(screen.getByRole("button", { name: "Faça login" }));
 
-    expect(screen.getByRole("button", { name: "Sair" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Continuar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Faça login" })).toBeDisabled();
   });
 
   it("forgets the logout error once the user moves on", async () => {
     const logout = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
     renderWithAuth(<ProfileSetup />, fakeAuth({ user: ana, logout }));
-    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+    await userEvent.click(screen.getByRole("button", { name: "Faça login" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível falar");
 
     await choose("Quero vender");

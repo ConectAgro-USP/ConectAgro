@@ -1,17 +1,19 @@
 import { useState, type SubmitEvent } from "react";
+import { useLocation } from "react-router";
 import type { ProfileType } from "../api/profiles";
 import { AuthLayout } from "../components/AuthLayout";
 import { PrimaryButton, SecondaryButton } from "../components/Button";
-import { FormError } from "../components/FormError";
-import { useAction } from "../hooks/useAction";
-import { useLogout } from "../hooks/useLogout";
+import { LoginInstead } from "../components/LoginInstead";
+import { CHECKED_OUTLINE } from "../components/selection";
+import { useStepTransition, type StepDirection } from "../hooks/useStepTransition";
+import { AccountReview } from "./profile/AccountReview";
 import { ApartmentForm } from "./profile/ApartmentForm";
 import { BuyerForm } from "./profile/BuyerForm";
 import { FarmerForm } from "./profile/FarmerForm";
 
 const OPTION_CLASSES =
   "flex h-20 cursor-pointer items-center rounded-xl border border-stone-400 px-6 text-xl " +
-  "font-bold has-checked:border-2 has-checked:border-lime-800 has-checked:bg-lime-50 " +
+  "font-bold has-checked:border-lime-800 " + CHECKED_OUTLINE + " " +
   "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 " +
   "has-focus-visible:outline-lime-800";
 
@@ -23,28 +25,40 @@ const OPTIONS:{ type: ProfileType; label: string }[] = [
   { type: "apartment", label: "Sou síndico" },
 ];
 
-export function ProfileSetup() {
-  const logout = useLogout();
-  const { error, setError, pending, run } = useAction();
-  const [chosenProfile, setChosenProfile] = useState<ProfileType>("buyer");
-  const [choosing, setChoosing] = useState(true);
+type Step = 1 | 2 | 3;
 
-  if (!choosing) {
-    const goBack = () => setChoosing(true);
-    if (chosenProfile === "farmer") return <FarmerForm onBack={goBack} />;
-    if (chosenProfile === "apartment") return <ApartmentForm onBack={goBack} />;
-    return <BuyerForm onBack={goBack} />;
+export function ProfileSetup() {
+  // todo mundo sem perfil começa no passo 2, o 1 só aparece pelo Voltar
+  const [step, setStep] = useState<Step>(2);
+  const [chosenProfile, setChosenProfile] = useState<ProfileType>("buyer");
+  const transition = useStepTransition();
+  const location = useLocation();
+  // só quem acabou de sair do passo 1 do cadastro vê o passo 2 entrar
+  const arrival = location.state as { step?: StepDirection } | null;
+  const enter = arrival?.step === "forward" ? "forward" : undefined;
+
+  function moveTo(direction: StepDirection, next: Step) {
+    transition.go(direction, () => setStep(next));
+  }
+
+  if (step === 1) {
+    return <AccountReview transition={transition} onContinue={() => moveTo("forward", 2)} />;
+  }
+
+  if (step === 3) {
+    const stepProps = { transition, onBack: () => moveTo("back", 2) };
+    if (chosenProfile === "farmer") return <FarmerForm {...stepProps} />;
+    if (chosenProfile === "apartment") return <ApartmentForm {...stepProps} />;
+    return <BuyerForm {...stepProps} />;
   }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError("");
-    setChoosing(false);
+    moveTo("forward", 3);
   }
 
-  // quem entra com o Google pula a conta, mas segue no passo 2
   return (
-    <AuthLayout title={PROFILE_QUESTION} step={2}>
+    <AuthLayout title="Seus interesses" step={2} enter={enter} transition={transition}>
       <form onSubmit={handleSubmit} className="space-y-6">
         <fieldset className="space-y-3">
           <legend className="sr-only">{PROFILE_QUESTION}</legend>
@@ -61,16 +75,16 @@ export function ProfileSetup() {
             </label>
           ))}
         </fieldset>
-        <FormError message={error} />
         <div className="flex gap-3">
-          <SecondaryButton disabled={pending} onClick={() => run(logout)}>
-            Sair
+          <SecondaryButton disabled={transition.leaving} onClick={() => moveTo("back", 1)}>
+            Voltar
           </SecondaryButton>
-          <PrimaryButton disabled={pending} className="flex-1">
+          <PrimaryButton disabled={transition.leaving} className="flex-1">
             Continuar
           </PrimaryButton>
         </div>
       </form>
+      <LoginInstead />
     </AuthLayout>
   );
 }

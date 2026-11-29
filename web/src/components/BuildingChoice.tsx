@@ -2,6 +2,7 @@ import type { ApartmentMatch } from "../api/profiles";
 import type { SearchMode } from "../hooks/useBuildingLink";
 import { BuildingCard } from "./BuildingCard";
 import { FormError } from "./FormError";
+import { CHECKED_OUTLINE } from "./selection";
 
 const NO_BUILDING: Record<SearchMode, string> = {
   cnpj:
@@ -17,7 +18,7 @@ const WHICH_ONE: Record<SearchMode, string> = {
 };
 const CHOICE_CLASSES =
   "flex cursor-pointer items-center rounded-xl border border-stone-400 py-4 pl-4 " +
-  "has-checked:border-2 has-checked:border-lime-800 has-checked:bg-lime-50";
+  "has-checked:border-lime-800 " + CHECKED_OUTLINE;
 
 interface BuildingChoiceProps {
   buildings: ApartmentMatch[];

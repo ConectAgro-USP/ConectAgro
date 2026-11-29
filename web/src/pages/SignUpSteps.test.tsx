@@ -5,8 +5,6 @@ import { Login } from "./Login";
 import { ProfileSetup } from "./ProfileSetup";
 import { SignUp } from "./SignUp";
 
-const CPF_REASON = "Usamos o CPF só para garantir um perfil por pessoa.";
-
 async function chooseProfile(option: string) {
   renderWithAuth(<ProfileSetup />, fakeAuth({ user: ana }));
   await userEvent.click(screen.getByText(option));
@@ -24,8 +22,7 @@ describe("sign-up steps", () => {
   it("asks how the user will use the app at step 2", () => {
     renderWithAuth(<ProfileSetup />, fakeAuth({ user: ana }));
 
-    const question = "Como você vai usar o ConectAgro?";
-    expect(screen.getByRole("heading", { name: question })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Seus interesses" })).toBeInTheDocument();
     expect(screen.getByText("Passo 2 de 3")).toBeInTheDocument();
   });
 
@@ -38,8 +35,8 @@ describe("sign-up steps", () => {
   });
 
   it.each([
-    ["Quero vender", "Dados do sítio"],
-    ["Sou síndico", "Dados do prédio"],
+    ["Quero vender", "Seu sítio"],
+    ["Sou síndico", "Seu prédio"],
     ["Quero comprar", "Seu apartamento"],
   ])("names step 3 after the choice %s", async (option, title) => {
     await chooseProfile(option);
@@ -61,17 +58,5 @@ describe("sign-up steps", () => {
 
     expect(screen.getByRole("heading", { name: "Entrar" })).toBeInTheDocument();
     expect(screen.queryByText(/^Passo/)).not.toBeInTheDocument();
-  });
-});
-
-describe("CPF field", () => {
-  it.each([
-    ["Quero vender", "CPF"],
-    ["Sou síndico", "CPF do síndico"],
-    ["Quero comprar", "CPF"],
-  ])("explains why the CPF is asked after %s", async (option, label) => {
-    await chooseProfile(option);
-
-    expect(screen.getByLabelText(label)).toHaveAccessibleDescription(CPF_REASON);
   });
 });

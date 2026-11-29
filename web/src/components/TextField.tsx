@@ -41,7 +41,7 @@ export function TextField({
         {children}
       </div>
       {hint && (
-        <p id={hintId} className="mt-2 text-stone-600">
+        <p id={hintId} className="mt-2 text-right text-stone-600">
           {hint}
         </p>
       )}

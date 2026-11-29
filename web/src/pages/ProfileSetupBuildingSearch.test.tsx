@@ -102,8 +102,6 @@ describe("building search on sign-up", () => {
     await typeInto("Nome do prédio", "Vi");
     await conclude();
 
-    const field = screen.getByLabelText("Nome do prédio");
-    expect(field).toHaveAccessibleDescription("Digite ao menos 3 letras do nome.");
     expect(screen.getByRole("alert")).toHaveTextContent("Informe ao menos 3 letras do nome");
     expect(fetchMock).not.toHaveBeenCalled();
   });

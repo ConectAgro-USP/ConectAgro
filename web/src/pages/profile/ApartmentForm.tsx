@@ -8,9 +8,9 @@ import { useAction } from "../../hooks/useAction";
 import { useBuildingLookup } from "../../hooks/useBuildingLookup";
 import { CpfField } from "./CpfField";
 import { PhoneFields, type Phones } from "./PhoneFields";
-import { ProfileForm } from "./ProfileForm";
+import { ProfileForm, type ProfileStepProps } from "./ProfileForm";
 
-export function ApartmentForm({ onBack }: Readonly<{ onBack: () => void }>) {
+export function ApartmentForm({ onBack, transition }: Readonly<ProfileStepProps>) {
   const { saveProfile } = useAuth();
   const { error, pending, run } = useAction();
   const [phones, setPhones] = useState<Phones>({ cellphone: "", homephone: "" });
@@ -42,9 +42,10 @@ export function ApartmentForm({ onBack }: Readonly<{ onBack: () => void }>) {
 
   return (
     <ProfileForm
-      title="Dados do prédio"
+      title="Seu prédio"
       onSubmit={handleSubmit}
       onBack={onBack}
+      transition={transition}
       error={error}
       pending={pending}
     >

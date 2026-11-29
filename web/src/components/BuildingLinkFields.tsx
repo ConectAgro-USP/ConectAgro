@@ -1,11 +1,12 @@
 import type { BuildingLinkForm, SearchMode } from "../hooks/useBuildingLink";
 import { BuildingChoice } from "./BuildingChoice";
 import { LookupStatus } from "./LookupStatus";
+import { CHECKED_OUTLINE } from "./selection";
 import { TextField } from "./TextField";
 
 const MODE_CLASSES =
   "flex h-14 cursor-pointer items-center justify-center rounded-full border border-stone-400 " +
-  "px-4 font-bold has-checked:border-2 has-checked:border-lime-800 has-checked:bg-lime-50 " +
+  "px-4 font-bold has-checked:border-lime-800 " + CHECKED_OUTLINE + " " +
   "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 " +
   "has-focus-visible:outline-lime-800";
 
@@ -49,7 +50,6 @@ export function BuildingLinkFields({ link }: Readonly<{ link: BuildingLinkForm }
       <TextField
         key={link.mode}
         label={byName ? "Nome do prédio" : "CNPJ do Prédio"}
-        hint={byName ? "Digite ao menos 3 letras do nome." : undefined}
         autoComplete="off"
         maxLength={byName ? NAME_MAX_LENGTH : undefined}
         value={search.query}

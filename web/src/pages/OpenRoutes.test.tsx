@@ -4,7 +4,7 @@ import { address } from "../test/address";
 import { ana, anaAsBuyer, anaAsFarmer, anaAsManager, fakeAuth } from "../test/helpers";
 import { renderVisitorApp } from "../test/visitor";
 
-const PROFILE_QUESTION = "Como você vai usar o ConectAgro?";
+const PROFILE_TITLE = "Seus interesses";
 
 function openAs(url: string, user: ProfileRead | null) {
   return renderVisitorApp(url, {}, fakeAuth({ user }));
@@ -54,7 +54,7 @@ describe("logged in users keep their start", () => {
   it.each(["/", "/produtos/prod-123"])("asks a user without profile to set it up at %s", (url) => {
     openAs(url, ana);
 
-    expect(screen.getByRole("heading", { name: PROFILE_QUESTION })).toBeVisible();
+    expect(screen.getByRole("heading", { name: PROFILE_TITLE })).toBeVisible();
     expect(screen.queryByRole("link", { name: "Entrar" })).not.toBeInTheDocument();
   });
 

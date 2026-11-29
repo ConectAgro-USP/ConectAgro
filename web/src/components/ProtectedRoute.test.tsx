@@ -67,8 +67,7 @@ describe("ProtectedRoute", () => {
   it("asks a user without profile to choose one", () => {
     renderRoute(ana);
 
-    const question = "Como você vai usar o ConectAgro?";
-    expect(screen.getByRole("heading", { name: question })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Seus interesses" })).toBeInTheDocument();
   });
 
   it("shows the pending link instead of the page", () => {

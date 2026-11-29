@@ -1,15 +1,18 @@
 import { useState, type SubmitEvent } from "react";
+import { useNavigate } from "react-router";
 import { createBuyer, emptyToNull } from "../../api/profiles";
 import { useAuth } from "../../auth/AuthContext";
 import { BuildingLinkFields } from "../../components/BuildingLinkFields";
 import { useAction } from "../../hooks/useAction";
 import { useBuildingLink } from "../../hooks/useBuildingLink";
+import { LINK_STATUS_PATH } from "../../restrictedPages";
 import { CpfField } from "./CpfField";
 import { PhoneFields, type Phones } from "./PhoneFields";
-import { ProfileForm } from "./ProfileForm";
+import { ProfileForm, type ProfileStepProps } from "./ProfileForm";
 
-export function BuyerForm({ onBack }: Readonly<{ onBack: () => void }>) {
+export function BuyerForm({ onBack, transition }: Readonly<ProfileStepProps>) {
   const { saveProfile } = useAuth();
+  const navigate = useNavigate();
   const { error, pending, run } = useAction();
   const [phones, setPhones] = useState<Phones>({ cellphone: "", homephone: "" });
   const [cpf, setCpf] = useState("");
@@ -27,7 +30,11 @@ export function BuyerForm({ onBack }: Readonly<{ onBack: () => void }>) {
       homephone: emptyToNull(phones.homephone),
       ...buyerLink,
     };
-    run(() => saveProfile(createBuyer(buyer)));
+    // o morador acompanha dali o pedido de vínculo
+    run(async () => {
+      await saveProfile(createBuyer(buyer));
+      await navigate(LINK_STATUS_PATH);
+    });
   }
 
   return (
@@ -35,6 +42,7 @@ export function BuyerForm({ onBack }: Readonly<{ onBack: () => void }>) {
       title="Seu apartamento"
       onSubmit={handleSubmit}
       onBack={onBack}
+      transition={transition}
       error={error}
       pending={pending}
     >
