@@ -6,8 +6,10 @@ import {
   type CatalogProduct,
 } from "../api/products";
 import { useAuth, type AuthContextValue } from "../auth/AuthContext";
+import { buysForBuilding } from "../auth/buyerAccess";
 import { SecondaryButton } from "../components/Button";
 import { FormError } from "../components/FormError";
+import { PAGE_TITLE_CLASSES } from "../components/PageTitle";
 import { ProductSearch } from "../components/ProductSearch";
 import { ShowMore } from "../components/ShowMore";
 import { ProductRow } from "../components/farmers/ProductRow";
@@ -18,11 +20,10 @@ import { CatalogControls } from "./catalog/CatalogControls";
 import { catalogFiltersOf, clearFilters, hasFilters } from "./catalog/catalogParams";
 import { FilterChips } from "./catalog/FilterChips";
 
-// só compra para o prédio quem tem o vínculo aprovado ou é o síndico
-function buildingOf({ user, profileType, linkStatus }: AuthContextValue): string | null {
-  if (profileType === "apartment") return user?.apartment?.building_name ?? null;
-  if (linkStatus !== "APROVADO") return null;
-  return user?.buyer?.apartment?.building_name ?? null;
+function buildingOf(auth: AuthContextValue): string | null {
+  if (!buysForBuilding(auth)) return null;
+  if (auth.profileType === "apartment") return auth.user?.apartment?.building_name ?? null;
+  return auth.user?.buyer?.apartment?.building_name ?? null;
 }
 
 function sellerOf(product: CatalogProduct): string {
@@ -71,7 +72,7 @@ export function Catalog() {
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h1 className="text-3xl font-extrabold wrap-anywhere sm:text-4xl">
+          <h1 className={`wrap-anywhere ${PAGE_TITLE_CLASSES}`}>
             {filters.q ? `Resultados para “${filters.q}”` : "Produtos disponíveis"}
           </h1>
           {products.lastPage && (
@@ -88,7 +89,10 @@ export function Catalog() {
         <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-8">
           <aside
             aria-label="Busca e filtros"
-            className="flex flex-col gap-4 pt-5 lg:sticky lg:top-4 lg:pt-6"
+            className={
+              "flex flex-col gap-4 pt-5 lg:sticky lg:top-4 lg:-mx-2 lg:max-h-[calc(100vh-2rem)] " +
+              "lg:overflow-y-auto lg:px-2 lg:pt-6 lg:pb-2"
+            }
           >
             {/* o visitante busca no cabeçalho a partir de 1024 px */}
             <ProductSearch className={auth.user ? "" : "lg:hidden"} />

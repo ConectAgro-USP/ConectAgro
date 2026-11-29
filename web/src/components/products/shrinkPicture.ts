@@ -1,8 +1,6 @@
 export const MAX_BYTES = 300 * 1024;
 // do maior para o menor, até a foto ficar abaixo do limite
 const EDGES = [1280, 960, 720, 480];
-// a foto de perfil aparece pequena, então pode ficar menor
-export const AVATAR_EDGES = [512, 384, 256];
 const QUALITIES = [0.85, 0.7, 0.55, 0.4];
 
 interface Decoded {

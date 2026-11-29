@@ -10,6 +10,7 @@ import {
 } from "../test/helpers";
 import { address } from "../test/address";
 import { Address } from "../test/RouterProbe";
+import { pickProfile } from "../test/profileSetup";
 import { ProfileSetup } from "./ProfileSetup";
 
 function renderSetup() {
@@ -27,11 +28,6 @@ function renderSetup() {
 
 function click(name: string) {
   return userEvent.click(screen.getByRole("button", { name }));
-}
-
-async function choose(option: string) {
-  await userEvent.click(screen.getByText(option));
-  await click("Continuar");
 }
 
 async function fillIn(label: string, text: string) {
@@ -94,7 +90,7 @@ describe("profile setup steps", () => {
 
   it("step 3 offers login instead", async () => {
     const auth = renderSetup();
-    await choose("Quero vender");
+    await pickProfile("Quero vender");
 
     expect(screen.getByText("Passo 3 de 3")).toBeInTheDocument();
     expect(loginInstead()).toHaveTextContent("Já tem uma conta? Faça login");
@@ -108,7 +104,7 @@ describe("profile setup steps", () => {
     const buyer = { ...ana, profile_type: "buyer" as const };
     stubFetch(jsonResponse([villageVilaVerdeMatch]), jsonResponse(buyer, 201));
     const auth = renderSetup();
-    await choose("Quero comprar");
+    await pickProfile("Quero comprar");
     await userEvent.click(screen.getByRole("radio", { name: "Pelo CNPJ" }));
 
     await fillIn("Celular", "11944644502");

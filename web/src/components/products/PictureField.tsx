@@ -3,14 +3,10 @@ import { useId, useState, type ChangeEvent } from "react";
 import { isUploadedPicture } from "../../api/products";
 import type { PictureChoice } from "../../hooks/usePictureChoice";
 import { FormError } from "../FormError";
+import { CHOOSE_PICTURE_CLASSES } from "../pictureChoice";
 import { ProductPicture } from "../ProductPicture";
 import { TextField } from "../TextField";
 
-export const CHOOSE_PICTURE_CLASSES =
-  "inline-flex h-14 cursor-pointer items-center gap-3 rounded-full border border-stone-400 " +
-  "bg-white px-6 font-bold hover:bg-stone-50 peer-focus-visible:outline-2 " +
-  "peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lime-800 " +
-  "peer-disabled:cursor-not-allowed peer-disabled:opacity-60";
 const SUMMARY_CLASSES =
   "w-fit cursor-pointer list-none rounded-sm py-2 font-bold text-lime-800 underline " +
   "underline-offset-4 focus-visible:outline-2 focus-visible:outline-lime-800 " +

@@ -47,6 +47,10 @@ function reviewablesResponse(answer: Reviewable[] | Response): Response {
   return answer instanceof Response ? answer.clone() : pageResponse(answer);
 }
 
+function farmerReviewsResponse(answer: unknown): Response {
+  return answer instanceof Response ? answer.clone() : jsonResponse(answer);
+}
+
 // cada rota responde pela url, e o mock guarda a ordem das chamadas
 export function stubProductPage(answers: ReviewPageAnswers = {}) {
   const reviewables = [...(answers.reviewables ?? [[]])];
@@ -58,7 +62,7 @@ export function stubProductPage(answers: ReviewPageAnswers = {}) {
       return reviewablesResponse(next(reviewables, []));
     }
     if (init?.method === "POST") return sent.shift() ?? jsonResponse(savedReview, 201);
-    if (url.includes("/reviews")) return jsonResponse(next(farmerReviews, emptyReviews));
+    if (url.includes("/reviews")) return farmerReviewsResponse(next(farmerReviews, emptyReviews));
     if (url.endsWith("/contact")) return jsonResponse(managerContact);
     if (url.startsWith("/api/interests/me")) return interestsResponse([]);
     return jsonResponse(sampleProduct);
@@ -77,10 +81,6 @@ export function renderProductAs(user: ProfileRead, answers: ReviewPageAnswers = 
     "/produtos/prod-123",
   );
   return fetchMock;
-}
-
-export function urlsOf(fetchMock: ReturnType<typeof stubProductPage>): string[] {
-  return fetchMock.mock.calls.map(([url]) => String(url));
 }
 
 export function postsOf(fetchMock: ReturnType<typeof stubProductPage>): string[] {

@@ -40,8 +40,7 @@ def test_upload_replaces_previous_picture(client: TestClient, session: Session, 
     first = upload_profile_picture(client).json()["picture_url"]
     second = upload_profile_picture(client, JPEG, "image/jpeg").json()["picture_url"]
 
-    assert first.split("?")[0] == second.split("?")[0]
-    assert first != second
+    assert first.split("?")[0] != second.split("?")[0]
     [picture] = stored_user_pictures(session)
     assert picture.data == JPEG
 

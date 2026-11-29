@@ -4,11 +4,17 @@ import type { NearbyFarmer } from "../../api/farmers";
 import { formatCount, formatDistance, formatPercent } from "../../format";
 import type { InterestLookup } from "../../hooks/useInterestLookup";
 import { Avatar } from "../Avatar";
-import { CARD_FOOTER, CARD_PANEL, CARD_SURFACE, CARD_TAB, CARD_TOGGLE } from "../surface";
+import {
+  CARD_FOOTER_PADDED,
+  CARD_PANEL,
+  CARD_SURFACE,
+  CARD_TAB,
+  CARD_TOGGLE,
+} from "../surface";
 import { FarmerProducts } from "./FarmerProducts";
 import { FarmerRating } from "./FarmerRating";
 
-// sem o nome do Google a API manda o nome vazio, e aí o sítio identifica o agricultor
+// sem o nome do Google, o sítio identifica o agricultor
 function namesOf(farmer: NearbyFarmer): { title: string; subtitle: string | null } {
   if (farmer.name) {
     return { title: farmer.name, subtitle: farmer.farm_name };
@@ -78,12 +84,12 @@ export function FarmerCard({ farmer, interests }: Readonly<FarmerCardProps>) {
           </dl>
         </div>
       </div>
-      <div className={`${CARD_FOOTER} px-6 py-4 sm:px-10`}>
+      <div className={CARD_FOOTER_PADDED}>
         <div className="text-center">
           <p className={count === 0 ? "text-lg text-stone-600" : "text-xl font-bold"}>
             {productsText(count)}
           </p>
-          {/* a contagem é de quando a lista carregou, então o botão aparece mesmo com zero */}
+          {/* a contagem pode estar velha, então o botão aparece com zero */}
           <button
             type="button"
             aria-expanded={open}

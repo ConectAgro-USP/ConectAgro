@@ -5,15 +5,14 @@ import { useAuth } from "../auth/AuthContext";
 import { BuildingCard } from "../components/BuildingCard";
 import { BuildingLinkFields } from "../components/BuildingLinkFields";
 import { PrimaryButton, SecondaryButton } from "../components/Button";
-import { buttonClasses } from "../components/buttonClasses";
 import { FormError } from "../components/FormError";
+import { HOME_LINK_CLASSES } from "../components/linkClasses";
+import { PAGE_TITLE_CLASSES } from "../components/PageTitle";
 import { useAction } from "../hooks/useAction";
 import { useBuildingLink } from "../hooks/useBuildingLink";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useFocusWithoutScroll } from "../hooks/useFocusWithoutScroll";
 import { useLinkStatusRefresh } from "../hooks/useLinkStatusRefresh";
-
-const HOME_LINK_CLASSES = `flex items-center ${buttonClasses("primary")}`;
 
 interface LinkPageProps {
   title: string;
@@ -30,7 +29,7 @@ function LinkPage({ title, titleId, children }: Readonly<LinkPageProps>) {
         <h1
           id={titleId}
           tabIndex={titleId ? -1 : undefined}
-          className="pt-6 pb-8 text-center text-3xl font-extrabold text-balance sm:pt-8 sm:text-4xl"
+          className={`pt-6 pb-8 text-center text-balance sm:pt-8 ${PAGE_TITLE_CLASSES}`}
         >
           {title}
         </h1>

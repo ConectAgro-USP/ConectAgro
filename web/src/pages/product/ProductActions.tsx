@@ -2,6 +2,7 @@ import { LogInIcon } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import type { ProductDetail } from "../../api/products";
 import { useAuth } from "../../auth/AuthContext";
+import { isUnlinkedResident } from "../../auth/buyerAccess";
 import { loginPathFrom } from "../../auth/returnPath";
 import { buttonClasses } from "../../components/buttonClasses";
 import { stateOf } from "../../components/products/productState";
@@ -58,7 +59,8 @@ interface ProductActionsProps {
 }
 
 export function ProductActions({ product, onConflict }: Readonly<ProductActionsProps>) {
-  const { user, profileType, linkStatus } = useAuth();
+  const auth = useAuth();
+  const { user, profileType } = auth;
   const cart = useCart();
   const isAvailable = stateOf(product) === "available";
   const stock = isAvailable ? formatStock(product.quantity, product.unit) : "Indisponível";
@@ -67,7 +69,7 @@ export function ProductActions({ product, onConflict }: Readonly<ProductActionsP
     return <VisitorActions isAvailable={isAvailable} stock={stock} />;
   }
 
-  if (profileType === "buyer" && linkStatus !== "APROVADO") {
+  if (isUnlinkedResident(auth)) {
     return <UnlinkedActions isAvailable={isAvailable} stock={stock} />;
   }
 

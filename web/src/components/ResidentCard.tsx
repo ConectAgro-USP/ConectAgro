@@ -5,7 +5,7 @@ import { formatFullDay } from "../format";
 import { useFocusWithoutScroll } from "../hooks/useFocusWithoutScroll";
 import { Avatar } from "./Avatar";
 import { DangerButton, PrimaryButton, SecondaryButton } from "./Button";
-import { CARD_FOOTER, CARD_SURFACE } from "./surface";
+import { CARD_FOOTER_PADDED, CARD_SURFACE } from "./surface";
 
 const ACTIONS_CLASSES = "mt-6 flex flex-wrap items-center justify-end gap-x-6 gap-y-3";
 // no celular os dois botões dividem a largura do cartão
@@ -148,7 +148,7 @@ export function ResidentCard({
           )}
         </div>
       </div>
-      <p className={`${CARD_FOOTER} px-6 py-4 text-lg text-stone-600 sm:px-10`}>
+      <p className={`${CARD_FOOTER_PADDED} text-lg text-stone-600`}>
         Pediu em <span className="tabular-nums">{formatFullDay(resident.link_requested_at)}</span>
       </p>
     </li>

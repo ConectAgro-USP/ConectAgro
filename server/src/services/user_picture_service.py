@@ -1,16 +1,15 @@
 from datetime import UTC, datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from src.models.user import User
 from src.models.user_picture import UserPicture
 from src.repository.user_picture_repository import UserPictureRepository
 from src.services.exceptions import ProfilePictureNotFoundError
-from src.services.picture_rules import PICTURE_VERSION_LENGTH, check_picture, etag_of
+from src.services.picture_rules import check_picture, etag_of, versioned_url
 
 
 def profile_picture_url(public_id: UUID, etag: str) -> str:
-    # a versão muda com a foto, e o navegador não mostra a antiga do cache
-    return f"/api/profiles/pictures/{public_id}?v={etag[:PICTURE_VERSION_LENGTH]}"
+    return versioned_url(f"/api/profiles/pictures/{public_id}", etag)
 
 
 class UserPictureService:
@@ -25,6 +24,8 @@ class UserPictureService:
         picture = self.pictures.get_by_user_id(user.id)
         if picture is None:
             picture = UserPicture(user_id=user.id)
+        # endereço novo a cada envio, e o antigo passa a responder 404
+        picture.public_id = uuid4()
         picture.data = data
         picture.content_type = detected
         picture.etag = etag

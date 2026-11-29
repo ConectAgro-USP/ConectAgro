@@ -9,13 +9,8 @@ const SIZE_CLASSES = {
   lg: "size-20 text-3xl",
   xl: "size-40 text-6xl",
 };
-// o anel separa os avatares que ficam um sobre o outro
-const RING_CLASSES = {
-  sm: "ring-2 ring-white",
-  md: "ring-4 ring-white sm:size-16",
-  lg: "ring-4 ring-white",
-  xl: "ring-4 ring-white",
-};
+// o anel separa os avatares que ficam um sobre o outro, só no tamanho md
+const RING_CLASSES = "ring-4 ring-white sm:size-16";
 
 interface AvatarProps {
   name: string;
@@ -34,7 +29,7 @@ export function Avatar({
 }: Readonly<AvatarProps>) {
   // guarda a url que falhou, para uma foto nova ser tentada
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const ring = plain ? "" : RING_CLASSES[size];
+  const ring = plain || size !== "md" ? "" : RING_CLASSES;
   const classes = [BASE_CLASSES, SIZE_CLASSES[size], ring, className].filter(Boolean).join(" ");
 
   return (

@@ -1,13 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
+import { allowMotion } from "../test/stepAnimation";
 import { useStepTransition } from "./useStepTransition";
-
-// responde às duas consultas de movimento como um navegador responderia
-function stubMotion(allowed: boolean) {
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    media: query,
-    matches: query.includes("no-preference") ? allowed : !allowed,
-  }));
-}
 
 function renderTransition() {
   return renderHook(() => useStepTransition());
@@ -29,7 +22,7 @@ describe("useStepTransition", () => {
   });
 
   it("runs the step change at once with reduced motion", () => {
-    stubMotion(false);
+    allowMotion(false);
     const then = vi.fn();
     const { result } = renderTransition();
 
@@ -40,7 +33,7 @@ describe("useStepTransition", () => {
   });
 
   it("waits for the leave animation when motion is allowed", () => {
-    stubMotion(true);
+    allowMotion(true);
     const then = vi.fn();
     const { result } = renderTransition();
 
@@ -57,7 +50,7 @@ describe("useStepTransition", () => {
 
   it("falls back to a timer when no animation event comes", () => {
     vi.useFakeTimers();
-    stubMotion(true);
+    allowMotion(true);
     const then = vi.fn();
     const { result } = renderTransition();
 
@@ -75,7 +68,7 @@ describe("useStepTransition", () => {
 
   it("runs then only once", () => {
     vi.useFakeTimers();
-    stubMotion(true);
+    allowMotion(true);
     const then = vi.fn();
     const { result } = renderTransition();
 
@@ -88,7 +81,7 @@ describe("useStepTransition", () => {
   });
 
   it("ignores a second change while the step leaves", () => {
-    stubMotion(true);
+    allowMotion(true);
     const first = vi.fn();
     const second = vi.fn();
     const { result } = renderTransition();
@@ -103,7 +96,7 @@ describe("useStepTransition", () => {
 
   it("drops the timer when the component unmounts", () => {
     vi.useFakeTimers();
-    stubMotion(true);
+    allowMotion(true);
     const then = vi.fn();
     const { result, unmount } = renderTransition();
 

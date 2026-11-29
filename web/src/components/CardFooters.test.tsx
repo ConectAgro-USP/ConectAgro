@@ -10,7 +10,7 @@ function expectAfter(first: HTMLElement, second: HTMLElement) {
   expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 }
 
-describe("resumo dos cartões, depois das ações", () => {
+describe("card summaries, after the actions", () => {
   it("sale total comes after the sale buttons", async () => {
     renderSales(pageOf(pendingSale));
     const card = await findSale(pendingSale.building_name);

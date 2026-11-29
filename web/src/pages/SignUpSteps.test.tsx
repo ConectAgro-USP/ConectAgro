@@ -1,15 +1,10 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ana, fakeAuth, renderWithAuth } from "../test/helpers";
+import { chooseProfile } from "../test/profileSetup";
 import { Login } from "./Login";
 import { ProfileSetup } from "./ProfileSetup";
 import { SignUp } from "./SignUp";
-
-async function chooseProfile(option: string) {
-  renderWithAuth(<ProfileSetup />, fakeAuth({ user: ana }));
-  await userEvent.click(screen.getByText(option));
-  await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
-}
 
 describe("sign-up steps", () => {
   it("opens the sign-up at step 1", () => {

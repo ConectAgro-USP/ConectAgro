@@ -9,6 +9,8 @@ export const CARD_TAB =
 // a faixa cinza de baixo do cartão, com os cantos de baixo no raio do cartão
 export const CARD_FOOTER =
   "rounded-b-[calc(var(--radius-3xl)-1px)] border-t border-stone-200 bg-stone-100";
+// a faixa com o recuo dos cartões de pessoas e de pedidos
+export const CARD_FOOTER_PADDED = `${CARD_FOOTER} px-6 py-4 sm:px-10`;
 
 // o botão que abre a parte de baixo do cartão e a parte que ele abre
 export const CARD_TOGGLE =

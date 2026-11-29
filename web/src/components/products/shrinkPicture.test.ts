@@ -1,10 +1,5 @@
-import {
-  AVATAR_EDGES,
-  fitWithin,
-  MAX_BYTES,
-  shrinkPicture,
-  type PictureTools,
-} from "./shrinkPicture";
+import { AVATAR_EDGES } from "../pictureChoice";
+import { fitWithin, MAX_BYTES, shrinkPicture, type PictureTools } from "./shrinkPicture";
 
 const KB = 1024;
 

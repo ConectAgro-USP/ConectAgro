@@ -8,6 +8,7 @@ import {
   jsonResponse,
   renderWithAuth,
   stubFetch,
+  urlsOf,
 } from "../test/helpers";
 import {
   emptyReviews,
@@ -28,7 +29,7 @@ const written = {
 };
 
 function reviewCalls(fetchMock: ReturnType<typeof stubFetch>): string[] {
-  return fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.includes("/reviews"));
+  return urlsOf(fetchMock).filter((url) => url.includes("/reviews"));
 }
 
 describe("ProductDetail, sections", () => {

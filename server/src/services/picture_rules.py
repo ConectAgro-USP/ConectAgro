@@ -28,3 +28,8 @@ def check_picture(data: bytes, declared_type: str | None) -> str:
 
 def etag_of(data: bytes) -> str:
     return sha256(data).hexdigest()
+
+
+def versioned_url(path: str, etag: str) -> str:
+    # a versão muda com a foto, e o navegador não mostra a antiga do cache
+    return f"{path}?v={etag[:PICTURE_VERSION_LENGTH]}"

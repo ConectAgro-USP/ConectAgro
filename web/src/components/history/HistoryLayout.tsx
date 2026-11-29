@@ -4,16 +4,14 @@ import { Link } from "react-router";
 import { NO_FILTERS, type HistoryFilters, type PurchaseStatus } from "../../api/history";
 import type { History } from "../../hooks/useHistory";
 import { SecondaryButton } from "../Button";
-import { buttonClasses } from "../buttonClasses";
+import { buttonClasses, filterToggleClasses } from "../buttonClasses";
 import { FormError } from "../FormError";
 import { PageTitle } from "../PageTitle";
 import { ShowMore } from "../ShowMore";
 import { formatMoney } from "../../format";
 import { HistoryFilterFields } from "./HistoryFilterFields";
 
-const FILTER_BUTTON_CLASSES =
-  `flex shrink-0 items-center gap-2 text-sm ${buttonClasses("secondary", "compact")} ` +
-  "aria-expanded:border-2 aria-expanded:border-lime-800";
+const FILTER_BUTTON_CLASSES = `text-sm ${filterToggleClasses("compact")}`;
 const CLEAR_BUTTON_CLASSES =
   "mt-2 rounded py-2 font-bold text-lime-800 underline focus-visible:outline-2 " +
   "focus-visible:outline-lime-800";

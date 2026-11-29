@@ -1,5 +1,6 @@
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { useStepTransition } from "../hooks/useStepTransition";
+import { allowMotion } from "../test/stepAnimation";
 import { StepTransition } from "./StepTransition";
 
 describe("StepTransition", () => {
@@ -14,7 +15,7 @@ describe("StepTransition", () => {
   });
 
   it("hands the animation end of the wrapper to the transition", () => {
-    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    allowMotion();
     const then = vi.fn();
     const { result } = renderHook(() => useStepTransition());
     act(() => result.current.go("forward", then));

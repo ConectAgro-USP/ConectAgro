@@ -6,6 +6,7 @@ import { listReceivedReviews } from "../api/reviews";
 import { listSales } from "../api/sales";
 import { useAuth } from "../auth/AuthContext";
 import { buttonClasses } from "../components/buttonClasses";
+import { PAGE_TITLE_CLASSES } from "../components/PageTitle";
 import { CARD_SURFACE } from "../components/surface";
 import { useLoaded } from "../hooks/useLoaded";
 import { ProductsSummary, RatingSummary, SalesSummary } from "./home/Summaries";
@@ -48,7 +49,7 @@ export function FarmerHome() {
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
       <div className="mx-auto max-w-5xl space-y-8 px-4 pt-6 sm:px-6 sm:pt-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-3xl font-extrabold wrap-anywhere sm:text-4xl">
+          <h1 className={`wrap-anywhere ${PAGE_TITLE_CLASSES}`}>
             {firstName ? `Olá, ${firstName}` : "Olá"}
           </h1>
           {!noProducts && (

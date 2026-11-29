@@ -4,11 +4,12 @@ import { Link } from "react-router";
 import type { ProductDetail } from "../../api/products";
 import { PrimaryButton } from "../../components/Button";
 import { FormError } from "../../components/FormError";
+import { TEXT_LINK_CLASSES } from "../../components/linkClasses";
 import { formatQuantity } from "../../format";
 import { CART_FULL, useCart } from "../../hooks/useCart";
 import { ProductContact } from "./ProductContact";
 import { QuantityField } from "./QuantityField";
-import { TEXT_LINK_CLASSES, upToHint } from "./buyBox";
+import { upToHint } from "./buyBox";
 
 const ICON_BUTTON_CLASSES = "flex w-full items-center justify-center gap-2";
 

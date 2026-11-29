@@ -1,6 +1,13 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { anaAsBuyer, anaAsManager, fakeAuth, jsonResponse } from "../test/helpers";
+import {
+  anaAsBuyer,
+  anaAsFarmer,
+  anaAsManager,
+  fakeAuth,
+  jsonResponse,
+  urlsOf,
+} from "../test/helpers";
 import { emptyReviews } from "../test/productDetail";
 import {
   findInReviewSection,
@@ -9,7 +16,6 @@ import {
   newestFromJoao,
   olderFromJoao,
   renderProductAs,
-  urlsOf,
 } from "../test/productReview";
 import { closedCalls, renderVisitorApp } from "../test/visitor";
 
@@ -18,6 +24,7 @@ const NOTHING =
   "você poderá avaliá-la aqui.";
 const WAIT = "Você poderá avaliar depois que o síndico aprovar seu vínculo.";
 const NEWEST = "Entrega de 19/11/2026: Mandioca e Alface crespa";
+const REVIEWABLE = "/api/purchases/reviewable";
 
 describe("ProductReviewBox", () => {
   it("visitor sees the login invite", async () => {
@@ -96,6 +103,14 @@ describe("ProductReviewBox", () => {
     renderProductAs(anaAsBuyer("APROVADO"), { reviewables: [[newestFromJoao]] });
 
     expect(await findInReviewSection(NEWEST)).toBeVisible();
+  });
+
+  it("farmer makes no request for deliveries to rate", async () => {
+    const fetchMock = renderProductAs(anaAsFarmer);
+
+    await screen.findByRole("region", { name: "Avaliações com comentário" });
+
+    expect(urlsOf(fetchMock).some((url) => url.startsWith(REVIEWABLE))).toBe(false);
   });
 
   it("asks for the deliveries after the product, the contact and the reviews", async () => {

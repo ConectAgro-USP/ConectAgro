@@ -2,9 +2,10 @@ import { useId } from "react";
 import { Link, useParams } from "react-router";
 import type { ProductDetail as ProductDetailType } from "../api/products";
 import { useAuth } from "../auth/AuthContext";
+import { buysForBuilding } from "../auth/buyerAccess";
 import { SecondaryButton } from "../components/Button";
-import { buttonClasses } from "../components/buttonClasses";
 import { FormError } from "../components/FormError";
+import { HOME_LINK_CLASSES } from "../components/linkClasses";
 import { ProductPicture } from "../components/ProductPicture";
 import { CARD_SURFACE } from "../components/surface";
 import { formatFullDate, formatMoney, pricePer } from "../format";
@@ -18,7 +19,6 @@ import { ProductDescription } from "./product/ProductDescription";
 import { ProductFarmerInfo } from "./product/ProductFarmerInfo";
 import { ProductReviewBox } from "./product/ProductReviewBox";
 
-const HOME_LINK_CLASSES = `flex items-center ${buttonClasses("primary")}`;
 const SECTION_CLASSES = "py-8 first:pt-0 last:pb-0";
 const SECTION_TITLE_CLASSES = "text-2xl font-bold text-stone-900";
 
@@ -29,15 +29,15 @@ interface ProductSectionsProps {
 
 // uma leitura das avaliações serve à nota e à lista de comentários
 function ProductSections({ product, onConflict }: Readonly<ProductSectionsProps>) {
-  const { user, profileType, linkStatus } = useAuth();
+  const auth = useAuth();
   const reviews = useFarmerReviews(product.farmer.public_id);
-  const canReview =
-    profileType === "apartment" || (profileType === "buyer" && linkStatus === "APROVADO");
-  // os filhos pedem antes, e este efeito vem depois do das avaliações
+  const canReview = buysForBuilding(auth);
+  // vem após o useFarmerReviews, e as entregas são lidas após as avaliações
   const reviewables = useReviewables(canReview);
   const titleId = useId();
   const ownReviewId = useId();
   const commentsId = useId();
+  const { user, profileType } = auth;
   const showsOwnReview = !user || profileType === "buyer" || profileType === "apartment";
 
   return (
@@ -86,7 +86,8 @@ function ProductSections({ product, onConflict }: Readonly<ProductSectionsProps>
             Sua avaliação
           </h2>
           <ProductReviewBox
-            farmer={product.farmer}
+            farmerPublicId={product.farmer.public_id}
+            canReview={canReview}
             reviewables={reviewables}
             onReviewed={reviews.pages.restart}
           />
@@ -138,7 +139,7 @@ export function ProductDetail() {
 
   return (
     <main className="min-h-screen bg-stone-50 px-4 py-8 text-stone-900 sm:px-6">
-      {/* outro agricultor pede outra leitura das avaliações */}
+      {/* o agricultor vai na key, as avaliações o leem só ao montar */}
       <ProductSections key={product.farmer.public_id} product={product} onConflict={refresh} />
     </main>
   );

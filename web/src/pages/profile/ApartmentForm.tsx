@@ -10,7 +10,7 @@ import { CpfField } from "./CpfField";
 import { PhoneFields, type Phones } from "./PhoneFields";
 import { ProfileForm, type ProfileStepProps } from "./ProfileForm";
 
-export function ApartmentForm({ onBack, transition }: Readonly<ProfileStepProps>) {
+export function ApartmentForm({ onBack, transition, loginInstead }: Readonly<ProfileStepProps>) {
   const { saveProfile } = useAuth();
   const { error, pending, run } = useAction();
   const [phones, setPhones] = useState<Phones>({ cellphone: "", homephone: "" });
@@ -46,6 +46,7 @@ export function ApartmentForm({ onBack, transition }: Readonly<ProfileStepProps>
       onSubmit={handleSubmit}
       onBack={onBack}
       transition={transition}
+      loginInstead={loginInstead}
       error={error}
       pending={pending}
     >

@@ -6,6 +6,8 @@ const BACK_CLASSES =
   "-ml-2 flex size-12 shrink-0 items-center justify-center rounded-full " +
   "hover:bg-stone-200 focus-visible:outline-2 focus-visible:outline-lime-800";
 
+export const PAGE_TITLE_CLASSES = "text-3xl font-extrabold sm:text-4xl";
+
 export type Back = { label: string } & ({ to: string } | { onClick: () => void });
 
 function BackControl({ back }: Readonly<{ back: Back }>) {
@@ -40,9 +42,9 @@ export function PageTitle({
   className = "",
 }: Readonly<PageTitleProps>) {
   return (
-    <div className={`flex items-center gap-3 pt-6 sm:pt-8 ${className}`}>
+    <div className={["flex items-center gap-3 pt-6 sm:pt-8", className].filter(Boolean).join(" ")}>
       {back && <BackControl back={back} />}
-      <h1 className="mr-auto text-3xl font-extrabold wrap-anywhere sm:text-4xl">{title}</h1>
+      <h1 className={`mr-auto wrap-anywhere ${PAGE_TITLE_CLASSES}`}>{title}</h1>
       {children}
     </div>
   );

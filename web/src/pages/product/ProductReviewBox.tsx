@@ -1,15 +1,21 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
-import { createReview, type ReviewCreate, type Reviewable } from "../../api/reviews";
+import {
+  createReview,
+  reviewableKey,
+  type ReviewCreate,
+  type Reviewable,
+} from "../../api/reviews";
 import { useAuth } from "../../auth/AuthContext";
 import { loginPathFrom } from "../../auth/returnPath";
 import { SecondaryButton } from "../../components/Button";
 import { FormError } from "../../components/FormError";
+import { TEXT_LINK_CLASSES } from "../../components/linkClasses";
 import { ReviewForm } from "../../components/reviews/ReviewForm";
 import { farmerName, formatFullDay, formatNames } from "../../format";
+import { useFocusWithoutScroll } from "../../hooks/useFocusWithoutScroll";
 import type { Reviewables } from "../../hooks/useReviewables";
-import { TEXT_LINK_CLASSES } from "./buyBox";
 
 const TEXT_CLASSES = "mt-4 text-lg text-stone-700";
 const SENT = "Avaliação enviada. Obrigado!";
@@ -18,10 +24,6 @@ const NOTHING =
   "você poderá avaliá-la aqui.";
 // a entrega saiu da lista ou mudou, então a lista é lida de novo
 const MOVED = new Set([404, 409]);
-
-function keyOf(reviewable: Reviewable): string {
-  return `${reviewable.purchase_public_id}/${reviewable.farmer_public_id}`;
-}
 
 function deliveryLine(reviewable: Reviewable): string {
   const products = formatNames(reviewable.product_names);
@@ -34,23 +36,28 @@ function newestFirst(first: Reviewable, second: Reviewable): number {
 }
 
 interface ProductReviewBoxProps {
-  farmer: { public_id: string };
+  farmerPublicId: string;
+  // o síndico e o morador aprovado
+  canReview: boolean;
   reviewables: Reviewables;
   // a nota e os comentários do agricultor mudaram
   onReviewed: () => void;
 }
 
 export function ProductReviewBox({
-  farmer,
+  farmerPublicId,
+  canReview,
   reviewables,
   onReviewed,
 }: Readonly<ProductReviewBoxProps>) {
-  const { user, profileType, linkStatus } = useAuth();
+  const { user } = useAuth();
   const location = useLocation();
   // as enviadas saem da fila sem ler a lista de novo
   const [sent, setSent] = useState<string[]>([]);
   // a região de aviso nasce no primeiro envio, vazia, para ser anunciada
   const [status, setStatus] = useState<string | null>(null);
+  // o formulário enviado some, então o foco vai para o aviso
+  const statusId = useFocusWithoutScroll(status === SENT);
 
   if (!user) {
     return (
@@ -63,14 +70,15 @@ export function ProductReviewBox({
     );
   }
 
-  if (profileType === "buyer" && linkStatus !== "APROVADO") {
+  if (!canReview) {
     return (
       <p className={TEXT_CLASSES}>Você poderá avaliar depois que o síndico aprovar seu vínculo.</p>
     );
   }
 
   const waiting = reviewables.reviewables
-    .filter((item) => item.farmer_public_id === farmer.public_id && !sent.includes(keyOf(item)))
+    .filter((item) => item.farmer_public_id === farmerPublicId)
+    .filter((item) => !sent.includes(reviewableKey(item)))
     .sort(newestFirst);
   const next = waiting.at(0);
 
@@ -82,7 +90,7 @@ export function ProductReviewBox({
       if (sendError instanceof ApiError && MOVED.has(sendError.status)) reviewables.reload();
       throw sendError;
     }
-    setSent((current) => [...current, keyOf(reviewable)]);
+    setSent((current) => [...current, reviewableKey(reviewable)]);
     setStatus(SENT);
     onReviewed();
   }
@@ -100,7 +108,7 @@ export function ProductReviewBox({
     if (!next) return <p className={TEXT_CLASSES}>{NOTHING}</p>;
     return (
       <ReviewForm
-        key={keyOf(next)}
+        key={reviewableKey(next)}
         farmerName={farmerName(next)}
         farmerPictureUrl={next.farmer_picture_url}
         context={deliveryLine(next)}
@@ -115,7 +123,11 @@ export function ProductReviewBox({
   return (
     <>
       {status !== null && (
-        <output className={status ? "mt-4 block text-lg font-bold text-lime-800" : "block"}>
+        <output
+          id={statusId}
+          tabIndex={-1}
+          className={status ? "mt-4 block text-lg font-bold text-lime-800" : "block"}
+        >
           {status}
         </output>
       )}

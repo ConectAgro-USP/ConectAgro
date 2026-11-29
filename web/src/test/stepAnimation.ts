@@ -1,10 +1,10 @@
 import { fireEvent, screen } from "@testing-library/react";
 
-// um navegador sem "reduzir movimento"
-export function allowMotion() {
+// responde às consultas de movimento como um navegador, com ou sem reduzir
+export function allowMotion(allowed = true) {
   vi.stubGlobal("matchMedia", (query: string) => ({
     media: query,
-    matches: query.includes("no-preference"),
+    matches: query.includes("no-preference") ? allowed : !allowed,
   }));
 }
 

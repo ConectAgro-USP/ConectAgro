@@ -11,13 +11,12 @@ from src.services.exceptions import (
     ProductNotFoundError,
     ProductPictureNotFoundError,
 )
-from src.services.picture_rules import PICTURE_VERSION_LENGTH, check_picture, etag_of
+from src.services.picture_rules import check_picture, etag_of, versioned_url
 from src.services.product_service import owner_read
 
 
 def picture_url(public_id: UUID, etag: str) -> str:
-    # a versão muda com a foto, e o navegador não mostra a antiga do cache
-    return f"/api/products/{public_id}/picture?v={etag[:PICTURE_VERSION_LENGTH]}"
+    return versioned_url(f"/api/products/{public_id}/picture", etag)
 
 
 class ProductPictureService:

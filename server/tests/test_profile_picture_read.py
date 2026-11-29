@@ -79,3 +79,12 @@ def test_picture_replaced_by_another_link_answers_404(
     session.commit()
 
     assert client.get(picture_url).status_code == status.HTTP_404_NOT_FOUND
+
+
+def test_replaced_picture_moves_to_a_new_address(client: TestClient, ana: User):
+    first_url = upload_profile_picture(client).json()["picture_url"]
+    second_url = upload_profile_picture(client, JPEG, "image/jpeg").json()["picture_url"]
+    client.cookies.clear()
+
+    assert client.get(first_url).status_code == status.HTTP_404_NOT_FOUND
+    assert client.get(second_url).status_code == status.HTTP_200_OK

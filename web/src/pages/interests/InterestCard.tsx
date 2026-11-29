@@ -143,7 +143,7 @@ export function InterestCard({ interest, onSave, onRemove }: Readonly<InterestCa
           <div className={`${ACTIONS_CLASSES} ${confirming ? "sm:col-span-2" : idleActions}`}>
             {confirming ? (
               <>
-                {/* em duas linhas os botões descem, longe do primeiro toque */}
+                {/* em duas linhas, os botões fogem do primeiro toque */}
                 <div className="w-full space-y-3 sm:text-right">
                   <p className="font-bold">Remover o interesse em {name}?</p>
                   <p>{REMOVAL_EFFECTS[state]}</p>

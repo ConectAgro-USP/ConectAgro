@@ -10,7 +10,7 @@ import { CpfField } from "./CpfField";
 import { PhoneFields, type Phones } from "./PhoneFields";
 import { ProfileForm, type ProfileStepProps } from "./ProfileForm";
 
-export function BuyerForm({ onBack, transition }: Readonly<ProfileStepProps>) {
+export function BuyerForm({ onBack, transition, loginInstead }: Readonly<ProfileStepProps>) {
   const { saveProfile } = useAuth();
   const navigate = useNavigate();
   const { error, pending, run } = useAction();
@@ -43,6 +43,7 @@ export function BuyerForm({ onBack, transition }: Readonly<ProfileStepProps>) {
       onSubmit={handleSubmit}
       onBack={onBack}
       transition={transition}
+      loginInstead={loginInstead}
       error={error}
       pending={pending}
     >

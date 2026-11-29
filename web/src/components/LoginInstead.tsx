@@ -1,26 +1,23 @@
-import { useAction } from "../hooks/useAction";
-import { useLogout } from "../hooks/useLogout";
+import type { LoginInsteadState } from "../hooks/useLoginInstead";
 import { FormError } from "./FormError";
+import { TEXT_LINK_CLASSES } from "./linkClasses";
 
-const LINK_BUTTON_CLASSES =
-  "rounded font-bold text-lime-800 underline focus-visible:outline-2 " +
-  "focus-visible:outline-lime-800";
+interface LoginInsteadProps {
+  loginInstead: LoginInsteadState;
+  disabled?: boolean;
+}
 
-// o cadastro já abriu a sessão, então sai dela antes de abrir o login
-export function LoginInstead() {
-  const logout = useLogout("/login");
-  const { error, pending, run } = useAction();
-
+export function LoginInstead({ loginInstead, disabled = false }: Readonly<LoginInsteadProps>) {
   return (
     <div className="mt-6 space-y-3">
-      <FormError message={error} />
+      <FormError message={loginInstead.error} />
       <p className="text-center text-stone-600">
         Já tem uma conta?{" "}
         <button
           type="button"
-          disabled={pending}
-          onClick={() => run(logout)}
-          className={LINK_BUTTON_CLASSES}
+          disabled={disabled || loginInstead.pending}
+          onClick={loginInstead.leave}
+          className={TEXT_LINK_CLASSES}
         >
           Faça login
         </button>

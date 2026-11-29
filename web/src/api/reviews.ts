@@ -13,6 +13,11 @@ export interface Reviewable {
   product_names: string[];
 }
 
+// a mesma compra tem uma avaliação para cada agricultor
+export function reviewableKey(reviewable: Reviewable): string {
+  return `${reviewable.purchase_public_id}/${reviewable.farmer_public_id}`;
+}
+
 export interface ReviewCreate {
   rating: number;
   comment: string;

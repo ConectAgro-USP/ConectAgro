@@ -112,6 +112,10 @@ export function stubSilentApi() {
   return fetchMock;
 }
 
+export function urlsOf(fetchMock: ReturnType<typeof stubFetch>): string[] {
+  return fetchMock.mock.calls.map(([url]) => String(url));
+}
+
 export function sentBody(fetchMock: ReturnType<typeof stubFetch>, call: number): unknown {
   return JSON.parse(String(fetchMock.mock.calls[call][1]?.body));
 }

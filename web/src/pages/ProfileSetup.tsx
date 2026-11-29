@@ -5,6 +5,7 @@ import { AuthLayout } from "../components/AuthLayout";
 import { PrimaryButton, SecondaryButton } from "../components/Button";
 import { LoginInstead } from "../components/LoginInstead";
 import { CHECKED_OUTLINE } from "../components/selection";
+import { useLoginInstead } from "../hooks/useLoginInstead";
 import { useStepTransition, type StepDirection } from "../hooks/useStepTransition";
 import { AccountReview } from "./profile/AccountReview";
 import { ApartmentForm } from "./profile/ApartmentForm";
@@ -32,21 +33,31 @@ export function ProfileSetup() {
   const [step, setStep] = useState<Step>(2);
   const [chosenProfile, setChosenProfile] = useState<ProfileType>("buyer");
   const transition = useStepTransition();
+  const loginInstead = useLoginInstead();
   const location = useLocation();
   // só quem acabou de sair do passo 1 do cadastro vê o passo 2 entrar
   const arrival = location.state as { step?: StepDirection } | null;
   const enter = arrival?.step === "forward" ? "forward" : undefined;
 
   function moveTo(direction: StepDirection, next: Step) {
-    transition.go(direction, () => setStep(next));
+    transition.go(direction, () => {
+      loginInstead.forgetError();
+      setStep(next);
+    });
   }
 
   if (step === 1) {
-    return <AccountReview transition={transition} onContinue={() => moveTo("forward", 2)} />;
+    return (
+      <AccountReview
+        transition={transition}
+        loginInstead={loginInstead}
+        onContinue={() => moveTo("forward", 2)}
+      />
+    );
   }
 
   if (step === 3) {
-    const stepProps = { transition, onBack: () => moveTo("back", 2) };
+    const stepProps = { transition, loginInstead, onBack: () => moveTo("back", 2) };
     if (chosenProfile === "farmer") return <FarmerForm {...stepProps} />;
     if (chosenProfile === "apartment") return <ApartmentForm {...stepProps} />;
     return <BuyerForm {...stepProps} />;
@@ -57,6 +68,7 @@ export function ProfileSetup() {
     moveTo("forward", 3);
   }
 
+  const busy = transition.leaving || loginInstead.pending;
   return (
     <AuthLayout title="Seus interesses" step={2} enter={enter} transition={transition}>
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -76,15 +88,15 @@ export function ProfileSetup() {
           ))}
         </fieldset>
         <div className="flex gap-3">
-          <SecondaryButton disabled={transition.leaving} onClick={() => moveTo("back", 1)}>
+          <SecondaryButton disabled={busy} onClick={() => moveTo("back", 1)}>
             Voltar
           </SecondaryButton>
-          <PrimaryButton disabled={transition.leaving} className="flex-1">
+          <PrimaryButton disabled={busy} className="flex-1">
             Continuar
           </PrimaryButton>
         </div>
       </form>
-      <LoginInstead />
+      <LoginInstead loginInstead={loginInstead} />
     </AuthLayout>
   );
 }

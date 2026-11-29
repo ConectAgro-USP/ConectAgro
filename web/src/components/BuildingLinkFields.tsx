@@ -48,7 +48,7 @@ export function BuildingLinkFields({ link }: Readonly<{ link: BuildingLinkForm }
     <>
       <ModeChoice link={link} />
       <TextField
-        key={link.mode}
+        key={`${link.mode}-field`}
         label={byName ? "Nome do prédio" : "CNPJ do Prédio"}
         autoComplete="off"
         maxLength={byName ? NAME_MAX_LENGTH : undefined}
@@ -58,7 +58,7 @@ export function BuildingLinkFields({ link }: Readonly<{ link: BuildingLinkForm }
       <LookupStatus searching={search.searching} error={search.error} />
       {search.found && (
         <BuildingChoice
-          key={link.mode}
+          key={`${link.mode}-choice`}
           buildings={search.found}
           mode={link.mode}
           onChoose={link.choose}

@@ -3,7 +3,13 @@ import { useId, useState, type ReactNode } from "react";
 import type { PurchaseItem, PurchaseStatus } from "../../api/history";
 import { formatDate, formatDay, formatMoney, formatNames } from "../../format";
 import { Avatar } from "../Avatar";
-import { CARD_FOOTER, CARD_PANEL, CARD_SURFACE, CARD_TAB, CARD_TOGGLE } from "../surface";
+import {
+  CARD_FOOTER_PADDED,
+  CARD_PANEL,
+  CARD_SURFACE,
+  CARD_TAB,
+  CARD_TOGGLE,
+} from "../surface";
 
 const STATUS_CLASSES: Record<PurchaseStatus, string> = {
   "EM PROGRESSO": "bg-amber-700",
@@ -45,7 +51,7 @@ export function HistoryCard({
 }: Readonly<HistoryCardProps>) {
   const [open, setOpen] = useState(false);
   const detailsId = useId();
-  // dois agricultores da mesma compra podem ter o mesmo nome ou o mesmo produto
+  // dois agricultores da compra podem ter o mesmo nome ou produto
   const people = [...new Set(names)];
   const products = [...new Set(items.map((item) => item.product_name))];
 
@@ -88,9 +94,9 @@ export function HistoryCard({
         </div>
         {actions}
       </div>
-      <div className={`${CARD_FOOTER} px-6 py-4 sm:px-10`}>
+      <div className={CARD_FOOTER_PADDED}>
         <div className="text-center">
-          {/* pedido cancelado não tem valor a pagar, então a tela não mostra */}
+          {/* pedido cancelado não tem valor a pagar */}
           {status !== "CANCELADA" && (
             <p className="text-xl font-bold">
               {status === "EM PROGRESSO" ? "Valor combinado" : "Valor"}

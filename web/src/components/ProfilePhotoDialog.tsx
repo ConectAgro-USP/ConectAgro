@@ -8,8 +8,7 @@ import { usePictureChoice, type PictureChoice } from "../hooks/usePictureChoice"
 import { Avatar } from "./Avatar";
 import { PrimaryButton, SecondaryButton } from "./Button";
 import { FormError } from "./FormError";
-import { CHOOSE_PICTURE_CLASSES } from "./products/PictureField";
-import { AVATAR_EDGES } from "./products/shrinkPicture";
+import { AVATAR_EDGES, CHOOSE_PICTURE_CLASSES } from "./pictureChoice";
 
 // no celular a janela sobe de baixo, como o painel Mais
 const OVERLAY_CLASSES =

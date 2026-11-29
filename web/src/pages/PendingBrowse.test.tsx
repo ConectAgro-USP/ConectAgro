@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import type { LinkStatus } from "../api/profiles";
 import { address } from "../test/address";
-import { anaAsBuyer, fakeAuth } from "../test/helpers";
+import { anaAsBuyer, fakeAuth, urlsOf } from "../test/helpers";
 import { closedCalls, renderVisitorApp } from "../test/visitor";
 
 const LATER = "Você poderá registrar interesse depois que o síndico aprovar seu vínculo.";
@@ -32,7 +32,7 @@ describe("resident waiting for the building link", () => {
     expect(screen.getByText(LATER)).toBeVisible();
     expect(screen.queryByLabelText(/Quantidade/)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Entrar para pedir" })).not.toBeInTheDocument();
-    const urls = fetchMock.mock.calls.map(([url]) => String(url));
+    const urls = urlsOf(fetchMock);
     expect(urls.some((url) => url.startsWith("/api/interests"))).toBe(false);
     expect(urls.some((url) => url.endsWith("/contact"))).toBe(false);
     expect(closedCalls(fetchMock)).toEqual([]);

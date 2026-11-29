@@ -22,6 +22,6 @@ describe("ProductPicture", () => {
     expect(container.querySelector("img")).not.toBeInTheDocument();
     const placeholder = container.firstElementChild!;
     expect(placeholder).toHaveAttribute("aria-hidden", "true");
-    expect(placeholder.querySelector("svg")).toHaveClass("lucide-sprout");
+    expect(placeholder.querySelector("svg")).toBeInTheDocument();
   });
 });

@@ -10,6 +10,7 @@ import { ApiError } from "../api/client";
 import {
   createReview,
   RATINGS,
+  reviewableKey,
   updateReview,
   type AuthoredReview,
   type Reviewable,
@@ -183,7 +184,7 @@ function ReviewLists({
           <ul aria-labelledby={pendingId} className="mt-6 space-y-6">
             {reviewables.map((reviewable) => (
               <PendingCard
-                key={`${reviewable.purchase_public_id}/${reviewable.farmer_public_id}`}
+                key={reviewableKey(reviewable)}
                 reviewable={reviewable}
               />
             ))}

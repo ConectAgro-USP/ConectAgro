@@ -19,8 +19,10 @@ export function SignUp() {
   const [confirmation, setConfirmation] = useState("");
   const { error, setError, pending, run } = useAction();
   const transition = useStepTransition();
-  // depois da saída o passo 1 some até o passo 2 abrir
+  // depois da saída o passo 1 espera o passo 2 abrir
   const [stepLeft, setStepLeft] = useState(false);
+  // sem animação não houve saída, então o passo 1 fica à vista
+  const hideContent = stepLeft && transition.className !== "";
   const [searchParams] = useSearchParams();
   const next = safeReturnPath(searchParams.get(RETURN_PARAM));
 
@@ -56,7 +58,7 @@ export function SignUp() {
   }
 
   return (
-    <AuthLayout title="Criar conta" step={1} transition={transition} hideContent={stepLeft}>
+    <AuthLayout title="Criar conta" step={1} transition={transition} hideContent={hideContent}>
       <GoogleButton onClick={signUpWithGoogle}>Criar conta com o Google</GoogleButton>
       <p className="my-8 text-center font-bold">Ou com e-mail</p>
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -88,7 +90,7 @@ export function SignUp() {
           onChange={(event) => setConfirmation(event.target.value)}
         />
         <FormError message={error} />
-        <PrimaryButton disabled={pending || transition.leaving} className="w-full">
+        <PrimaryButton disabled={pending || transition.leaving || stepLeft} className="w-full">
           Continuar
         </PrimaryButton>
       </form>

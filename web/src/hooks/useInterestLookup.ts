@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { listAllMyInterests, type Interest } from "../api/interests";
 import { useAuth } from "../auth/AuthContext";
+import { isApprovedResident } from "../auth/buyerAccess";
 
 export type InterestLookup = ReadonlyMap<string, Interest>;
 
@@ -14,8 +15,7 @@ function lookupOf(interests: Interest[]): InterestLookup {
 
 // todas as páginas, para a marca valer em qualquer produto da lista
 export function useInterestLookup(): InterestLookup {
-  const { profileType, linkStatus } = useAuth();
-  const enabled = profileType === "buyer" && linkStatus === "APROVADO";
+  const enabled = isApprovedResident(useAuth());
   const [interests, setInterests] = useState<Interest[]>([]);
 
   useEffect(() => {

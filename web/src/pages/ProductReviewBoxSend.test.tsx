@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { anaAsManager, jsonResponse } from "../test/helpers";
+import { anaAsManager, jsonResponse, urlsOf } from "../test/helpers";
 import { emptyReviews, farmerReviews } from "../test/productDetail";
 import {
   findInReviewSection,
@@ -10,7 +10,6 @@ import {
   postsOf,
   renderProductAs,
   REVIEW_URL,
-  urlsOf,
 } from "../test/productReview";
 
 const NEWEST = "Entrega de 19/11/2026: Mandioca e Alface crespa";
