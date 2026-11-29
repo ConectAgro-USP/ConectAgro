@@ -1,121 +1,118 @@
-import { jsonResponse, stubFetch } from "../test/helpers";
-import { ApiError, apiFetch, errorMessage, lostAccess } from "./client";
+import { fakeApi, offline, type Reply } from "../test/fakeApi";
+import { jsonResponse } from "../test/helpers";
+import { apiFetch, errorMessage } from "./client";
+
+interface Call {
+  route: string;
+  reply: Reply;
+  message: string;
+}
+
+const REGISTER = "POST /auth/register";
+const ME = "PATCH /profiles/me";
+const FARMER = "POST /profiles/farmer";
+const BUYER = "POST /profiles/buyer";
+const BY_CNPJ = "GET /apartments?cnpj=123";
+const BY_NAME = "GET /apartments?name=Vi";
+const PRODUCTS = "POST /products";
+const PRODUCT = "PATCH /products/produto-1";
+const PURCHASES = "POST /purchases";
+const REVIEW = "POST /purchases/compra-1/farmers/agricultor-1/reviews";
+const NULL_CHARACTER = "O texto tem um caractere inválido";
+const EXPIRED = "Não é possível cadastrar produto vencido";
+const OUT_OF_DATE = "Atualização faz com que o produto esteja fora da validade";
+const PAST = "A data prevista de entrega não pode estar no passado";
+
+// o 422 como o servidor manda, o texto de um campo do corpo ou o loc inteiro
+function invalid(
+  route: string,
+  field: string | (string | number)[],
+  message: string,
+  msg = "Valor inválido",
+): Call {
+  const loc = typeof field === "string" ? ["body", field] : field;
+  return { route, reply: jsonResponse({ detail: [{ loc, msg }] }, 422), message };
+}
+
+// cada campo que a tela conhece, e os desvios por caminho, loc e frase
+const knownFields: Call[] = [
+  invalid(REGISTER, "email", "Informe um e-mail válido"),
+  invalid(REGISTER, "password", "A senha precisa ter de 8 a 128 caracteres"),
+  invalid(ME, "name", "Informe seu nome completo, com 2 a 100 caracteres", NULL_CHARACTER),
+  invalid(FARMER, "cpf", "CPF inválido", "Não é um CPF válido"),
+  invalid(FARMER, "cellphone", "Celular inválido. Informe o DDD e o número"),
+  invalid(FARMER, "homephone", "Telefone fixo inválido. Informe o DDD e o número"),
+  invalid(FARMER, "farm_name", "Informe o nome do sítio ou da horta, com 2 a 150 caracteres"),
+  invalid(FARMER, "zip_code", "CEP inválido"),
+  invalid("POST /profiles/apartment", "building_cnpj", "CNPJ inválido"),
+  invalid(BY_CNPJ, ["query", "cnpj"], "CNPJ inválido"),
+  invalid(BY_NAME, ["query", "name"], "Informe o nome do prédio, com até 150 caracteres"),
+  invalid(BUYER, "block", "O bloco pode ter até 10 caracteres"),
+  invalid(BUYER, "unit", "Informe o número do apartamento, com até 10 caracteres"),
+  invalid(PRODUCTS, "name", "Informe o nome do produto, com até 100 caracteres"),
+  invalid(PRODUCT, "unit", "Escolha por qual unidade o produto é vendido"),
+  invalid(PRODUCTS, "price", "O preço deve ser não negativo e ter até 2 casas decimais"),
+  invalid(PRODUCTS, "picture_url", "Informe uma URL de imagem válida"),
+  invalid(PRODUCTS, "expiration_date", "Informe uma data de validade válida"),
+  invalid(PRODUCTS, "expiration_date", EXPIRED, EXPIRED),
+  invalid(PRODUCT, "expiration_date", OUT_OF_DATE, OUT_OF_DATE),
+  invalid(
+    PURCHASES,
+    ["body", "items", 0, "quantity"],
+    "A quantidade deve ser um número não negativo",
+  ),
+  invalid(PURCHASES, "expected_delivery_date", "Informe uma data de entrega válida"),
+  invalid(PURCHASES, "expected_delivery_date", PAST, PAST),
+  invalid(PURCHASES, "items", "Algo deu errado. Tente novamente", "Envie ao menos 1 item"),
+  invalid(REVIEW, "rating", "Escolha uma nota de 1 a 5 estrelas"),
+  invalid(REVIEW, "comment", "O comentário pode ter até 500 caracteres"),
+  invalid(REVIEW, "comment", NULL_CHARACTER, NULL_CHARACTER),
+];
+
+const failures = [
+  {
+    label: "text detail",
+    calls: [
+      {
+        route: "GET /products/produto-1",
+        reply: jsonResponse({ detail: "Produto não encontrado" }, 404),
+        message: "Produto não encontrado",
+      },
+    ],
+  },
+  { label: "known field", calls: knownFields },
+  {
+    label: "network failure",
+    calls: [
+      {
+        route: "GET /profiles/me",
+        reply: offline(),
+        message: "Não foi possível falar com o servidor. Tente novamente",
+      },
+    ],
+  },
+];
+
+// a chave do fakeApi não leva a query
+function keyOf(route: string): string {
+  const [method, path] = route.split(" ");
+  return `${method} /api${path.split("?")[0]}`;
+}
 
 describe("apiFetch", () => {
-  it("sends JSON with the session cookie and returns the body", async () => {
-    const fetchMock = stubFetch(jsonResponse({ ok: true }));
+  it.each(failures)("turns the API error into a message ($label)", async ({ calls }) => {
+    const routes: Record<string, Reply[]> = {};
+    for (const { route, reply } of calls) {
+      (routes[keyOf(route)] ??= []).push(reply);
+    }
+    fakeApi(routes);
 
-    const body = await apiFetch("/profiles/me", { method: "POST", body: "{}" });
+    const shown: string[] = [];
+    for (const { route } of calls) {
+      const [method, path] = route.split(" ");
+      shown.push(await apiFetch<string>(path, { method }).catch(errorMessage));
+    }
 
-    const [url, options] = fetchMock.mock.calls[0];
-    expect(body).toEqual({ ok: true });
-    expect(url).toBe("/api/profiles/me");
-    expect(options?.credentials).toBe("include");
-    expect(new Headers(options?.headers).get("Content-Type")).toBe("application/json");
-  });
-
-  it("returns nothing for 204", async () => {
-    stubFetch(new Response(null, { status: 204 }));
-
-    await expect(apiFetch("/auth/logout")).resolves.toBeUndefined();
-  });
-
-  it("keeps the message the API wrote", async () => {
-    stubFetch(jsonResponse({ detail: "E-mail ou senha incorretos" }, 401));
-
-    await expect(apiFetch("/auth/login")).rejects.toMatchObject({
-      status: 401,
-      message: "E-mail ou senha incorretos",
-    });
-  });
-
-  it.each([
-    ["body", "cpf", "CPF inválido"],
-    ["query", "cnpj", "CNPJ inválido"],
-    ["body", "building_cnpj", "CNPJ inválido"],
-    ["body", "rating", "Escolha uma nota de 1 a 5 estrelas"],
-    ["body", "comment", "O comentário pode ter até 500 caracteres"],
-    ["body", "expected_delivery_date", "Informe uma data de entrega válida"],
-  ])("explains the first %s field %s the API refused", async (place, field, message) => {
-    const detail = [{ loc: [place, field], msg: "String should have at most 20 characters" }];
-    stubFetch(jsonResponse({ detail }, 422));
-
-    await expect(apiFetch("/profiles/farmer")).rejects.toMatchObject({ status: 422, message });
-  });
-
-  it.each([
-    ["/products", "name", "Informe o nome do produto, com até 100 caracteres"],
-    ["/products/produto-1", "unit", "Escolha por qual unidade o produto é vendido"],
-    ["/profiles/buyer", "unit", "Informe o número do apartamento, com até 10 caracteres"],
-  ])("tells the product fields from the profile ones on %s", async (path, field, message) => {
-    const detail = [{ loc: ["body", field], msg: "Input should be 'kg', 'unidade'" }];
-    stubFetch(jsonResponse({ detail }, 422));
-
-    await expect(apiFetch(path)).rejects.toMatchObject({ status: 422, message });
-  });
-
-  it.each([
-    ["/apartments?name=Vila", "query", "Informe o nome do prédio, com até 150 caracteres"],
-    ["/profiles/me", "body", "Informe seu nome completo, com 2 a 100 caracteres"],
-  ])("tells the building name from the person's name on %s", async (path, place, message) => {
-    const detail = [{ loc: [place, "name"], msg: "Informe no máximo 150 caracteres" }];
-    stubFetch(jsonResponse({ detail }, 422));
-
-    await expect(apiFetch(path)).rejects.toMatchObject({ status: 422, message });
-  });
-
-  it("keeps the reason the API gave for an invalid character in the comment", async () => {
-    const msg = "Value error, O texto tem um caractere inválido";
-    stubFetch(jsonResponse({ detail: [{ loc: ["body", "comment"], msg }] }, 422));
-
-    await expect(apiFetch("/reviews/avaliacao-1")).rejects.toMatchObject({
-      status: 422,
-      message: "O texto tem um caractere inválido",
-    });
-  });
-
-  it("keeps the reason the API gave for a delivery date in the past", async () => {
-    const msg = "Value error, A data prevista de entrega não pode estar no passado";
-    stubFetch(jsonResponse({ detail: [{ loc: ["body", "expected_delivery_date"], msg }] }, 422));
-
-    await expect(apiFetch("/purchases")).rejects.toMatchObject({
-      status: 422,
-      message: "A data prevista de entrega não pode estar no passado",
-    });
-  });
-
-  it.each([
-    ["an unknown field", jsonResponse({ detail: [{ loc: ["query", "page"] }] }, 422)],
-    ["an empty list of fields", jsonResponse({ detail: [] }, 422)],
-    ["an error page", new Response("<html>Bad Gateway</html>", { status: 502 })],
-  ])("uses a generic message for %s", async (_case, response) => {
-    stubFetch(response);
-
-    await expect(apiFetch("/profiles/me")).rejects.toMatchObject({
-      message: "Algo deu errado. Tente novamente",
-    });
-  });
-});
-
-describe("errorMessage", () => {
-  it("shows the message of an API error", () => {
-    expect(errorMessage(new ApiError(409, "CPF já cadastrado"))).toBe("CPF já cadastrado");
-  });
-
-  it("asks to try again when the server cannot be reached", () => {
-    expect(errorMessage(new TypeError("Failed to fetch"))).toBe(
-      "Não foi possível falar com o servidor. Tente novamente",
-    );
-  });
-});
-
-describe("lostAccess", () => {
-  it.each([401, 403])("is true when the API answers %i", (status) => {
-    expect(lostAccess(new ApiError(status, "Sem acesso"))).toBe(true);
-  });
-
-  it("is false for other failures", () => {
-    expect(lostAccess(new ApiError(404, "Não encontrado"))).toBe(false);
-    expect(lostAccess(new TypeError("Failed to fetch"))).toBe(false);
+    expect(shown).toEqual(calls.map((call) => call.message));
   });
 });

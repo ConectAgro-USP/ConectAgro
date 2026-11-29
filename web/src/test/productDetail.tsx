@@ -1,10 +1,6 @@
-import { Route, Routes } from "react-router";
-import type { Interest } from "../api/interests";
 import type { ProductDetail as ProductDetailType } from "../api/products";
-import { ProductDetail } from "../pages/ProductDetail";
 import type { ReceivedReview } from "../api/reviews";
-import { anaAsBuyer, fakeAuth, jsonResponse, pageBody, renderWithAuth } from "./helpers";
-import { answerMyInterests } from "./interests";
+import { pageBody } from "./helpers";
 
 export const sampleProduct: ProductDetailType = {
   public_id: "prod-123",
@@ -27,7 +23,7 @@ export const sampleProduct: ProductDetailType = {
 };
 
 // a média e a contagem valem para todas, a página traz só as escritas
-export function farmerReviews(written: ReceivedReview[], average: number | null, count: number) {
+function farmerReviews(written: ReceivedReview[], average: number | null, count: number) {
   return pageBody(written, { average_rating: average, reviews_count: count });
 }
 
@@ -38,25 +34,3 @@ export const managerContact = {
   cellphone: "11987654321",
   message: "Olá, Carlos S.! Tenho interesse no produto Mandioca Natural do agricultor João V.",
 };
-
-// o morador e o síndico pedem o contato antes da nota do agricultor
-export function pageLoad(product = sampleProduct, reviews: unknown = emptyReviews): Response[] {
-  return [jsonResponse(product), jsonResponse(managerContact), jsonResponse(reviews)];
-}
-
-export function renderDetail(
-  auth = fakeAuth({ user: anaAsBuyer("APROVADO") }),
-  url = "/produtos/prod-123",
-  ...interests: (Interest[] | Response)[]
-) {
-  const listed = answerMyInterests(...interests);
-  const view = renderWithAuth(
-    <Routes>
-      <Route path="/produtos/:publicId" element={<ProductDetail />} />
-    </Routes>,
-    auth,
-    url,
-  );
-  // as leituras do interesse, para o teste ver o que foi pedido
-  return Object.assign(view, { listed });
-}

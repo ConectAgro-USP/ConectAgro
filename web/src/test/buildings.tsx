@@ -18,14 +18,6 @@ export async function typeInto(label: string, text: string) {
   await userEvent.type(screen.getByLabelText(label), text);
 }
 
-export function searchByCnpj() {
-  return userEvent.click(screen.getByRole("radio", { name: "Pelo CNPJ" }));
-}
-
-export function searchByName() {
-  return userEvent.click(screen.getByRole("radio", { name: "Pelo nome" }));
-}
-
 export function confirmBuilding() {
   return userEvent.click(screen.getByLabelText("Este é o seu condomínio?"));
 }

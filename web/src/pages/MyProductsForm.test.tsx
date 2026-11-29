@@ -1,122 +1,143 @@
-import { fireEvent, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { jsonResponse, sentBody } from "../test/helpers";
+import { screen } from "@testing-library/react";
+import { shrinkPicture } from "../components/products/shrinkPicture";
+import { fakeApi, type Reply } from "../test/fakeApi";
+import { anaAsFarmer, findCard, jsonResponse, press } from "../test/helpers";
 import {
+  choosePicture,
   fillRequired,
-  findCard,
   openNewForm,
   orange,
-  press,
   productsResponse,
-  renderProducts,
+  save,
+  SHRUNK,
+  stubPreviews,
+  UPLOADED_URL,
 } from "../test/products";
+import { renderPage } from "../test/render";
+import { MyProducts } from "./MyProducts";
 
-const LINK = /^Link para a imagem/;
+vi.mock("../components/products/shrinkPicture");
 
-function refusal(field: string, msg: string): Response {
-  return jsonResponse({ detail: [{ loc: ["body", field], msg }] }, 422);
+const LIST = "GET /api/products/me";
+const CREATE = "POST /api/products";
+const CHANGE = "PATCH /api/products/produto-1";
+const PICTURE = "POST /api/products/produto-1/picture";
+const TOO_BIG = "A foto deve ter no máximo 1 MB";
+const LOCKED = "A unidade não muda depois que o produto recebeu interesse ou foi vendido.";
+const withoutPicture = { ...orange, picture_url: null };
+
+function renderForm(products: Response, routes: Record<string, Reply | Reply[]> = {}) {
+  const api = fakeApi({ [LIST]: products, ...routes });
+  const page = renderPage(<MyProducts />, { profile: anaAsFarmer, url: "/meus-produtos" });
+  return { api, ...page };
 }
 
-describe("MyProducts form", () => {
-  it("creates a product with all fields and shows it in the list", async () => {
-    const fetchMock = renderProducts(productsResponse([]), jsonResponse(orange, 201));
-    await openNewForm();
+describe("MyProducts, form", () => {
+  beforeEach(() => {
+    stubPreviews();
+    vi.mocked(shrinkPicture).mockResolvedValue(SHRUNK);
+  });
 
-    expect(screen.getByRole("heading", { name: "Cadastrar produto" })).toHaveFocus();
-    await userEvent.type(screen.getByLabelText(LINK), "https://example.com/laranja.png");
-    await fillRequired("Laranja");
-    await userEvent.type(screen.getByLabelText(/^Descrição/), "Laranja pera");
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
-
-    expect(await findCard("Laranja")).toBeInTheDocument();
-    expect(fetchMock.mock.calls[1][0]).toBe("/api/products");
-    expect(fetchMock.mock.calls[1][1]?.method).toBe("POST");
-    expect(sentBody(fetchMock, 1)).toEqual({
-      name: "Laranja",
-      description: "Laranja pera",
-      picture_url: "https://example.com/laranja.png",
-      quantity: 12,
-      price: "4.99",
-      unit: "kg",
-      expiration_date: "2030-10-25",
+  it("creates a product", async () => {
+    const dozens = { ...orange, unit: "duzia" };
+    const { api, user } = renderForm(productsResponse([]), {
+      [CREATE]: jsonResponse(dozens, 201),
     });
-  });
-
-  it("adds the new product at the end of the list, in the API's order", async () => {
-    const cassava = { ...orange, public_id: "produto-2", name: "Mandioca" };
-    renderProducts(productsResponse([orange]), jsonResponse(cassava, 201));
-    await openNewForm();
-    await fillRequired("Mandioca");
-
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
-
-    await findCard("Mandioca");
-    const names = screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent);
-    expect(names).toEqual(["Laranja", "Mandioca"]);
-  });
-
-  it("opens the product's data for editing and saves the changes", async () => {
-    const changed = { ...orange, name: "Laranja doce" };
-    const fetchMock = renderProducts(productsResponse([orange]), jsonResponse(changed));
-    await press(await findCard("Laranja"), "Editar");
-
-    expect(screen.getByRole("heading", { name: "Editar produto" })).toHaveFocus();
-    expect(screen.getByLabelText("Quantidade (kg)")).toHaveValue(12);
-    expect(screen.getByLabelText("Data de vencimento")).toHaveValue("2030-10-25");
-    await userEvent.clear(screen.getByLabelText("Nome do produto"));
-    await userEvent.type(screen.getByLabelText("Nome do produto"), "Laranja doce");
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
-
-    expect(await findCard("Laranja doce")).toBeInTheDocument();
-    expect(fetchMock.mock.calls[1][0]).toBe("/api/products/produto-1");
-    expect(fetchMock.mock.calls[1][1]?.method).toBe("PATCH");
-    expect(sentBody(fetchMock, 1)).toEqual({ name: "Laranja doce" });
-  });
-
-  it("previews the picture once the farmer leaves the link", async () => {
-    renderProducts(productsResponse([]));
-    await openNewForm();
-    await userEvent.type(screen.getByLabelText(LINK), "https://example.com/quebrada.png");
-    expect(document.querySelector("form img")).not.toBeInTheDocument();
-    await userEvent.tab();
-    fireEvent.error(document.querySelector("form img")!);
-
-    await userEvent.clear(screen.getByLabelText(LINK));
-    await userEvent.type(screen.getByLabelText(LINK), "https://example.com/laranja.png");
-    await userEvent.tab();
-
-    expect(document.querySelector("form img")).toHaveAttribute("src", orange.picture_url);
-  });
-
-  it("goes back to the list without saving", async () => {
-    const fetchMock = renderProducts(productsResponse([orange]));
-    await press(await findCard("Laranja"), "Editar");
-
-    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
-
-    expect(await findCard("Laranja")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    [
-      "expiration_date",
-      "Value error, Não é possível cadastrar produto vencido",
-      "Não é possível cadastrar produto vencido",
-    ],
-    [
-      "price",
-      "Input should be greater than or equal to 0",
-      "O preço deve ser não negativo e ter até 2 casas decimais",
-    ],
-  ])("shows in the form why the API refused the %s", async (field, msg, message) => {
-    renderProducts(productsResponse([]), refusal(field, msg));
     await openNewForm();
     await fillRequired("Laranja");
+    await user.selectOptions(screen.getByLabelText("Vendido por"), "Dúzia");
+    expect(screen.getByLabelText("Preço por dúzia (R$)")).toHaveValue(4.99);
+    expect(screen.getByLabelText("Quantidade (dúzias)")).toHaveValue(12);
 
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await save();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(message);
-    expect(screen.getByRole("heading", { name: "Cadastrar produto" })).toBeInTheDocument();
+    expect(await findCard("Laranja")).toHaveTextContent("Estoque: 12 dúzias");
+    expect(api.to(CREATE).map((sent) => sent.body)).toEqual([
+      {
+        name: "Laranja",
+        description: null,
+        picture_url: null,
+        quantity: 12,
+        price: "4.99",
+        unit: "duzia",
+        expiration_date: "2030-10-25",
+      },
+    ]);
+  });
+
+  it("sends the picture after the product", async () => {
+    const uploaded = { ...orange, picture_url: UPLOADED_URL };
+    const { api } = renderForm(productsResponse([]), {
+      [CREATE]: jsonResponse(withoutPicture, 201),
+      [PICTURE]: jsonResponse(uploaded),
+    });
+    await openNewForm();
+    await choosePicture();
+    await fillRequired("Laranja");
+
+    await save();
+
+    const card = await findCard("Laranja");
+    expect(card.querySelector("img")).toHaveAttribute("src", UPLOADED_URL);
+    expect(api.sent.map((sent) => `${sent.method} ${sent.path}`)).toEqual([LIST, CREATE, PICTURE]);
+    expect(api.to(CREATE)[0].body).toMatchObject({ picture_url: null });
+    expect(api.to(PICTURE)[0].body).toBe(SHRUNK);
+    expect(api.to(LIST)[0].headers.has("Content-Type")).toBe(false);
+    expect(api.to(CREATE)[0].headers.get("Content-Type")).toBe("application/json");
+    expect(api.to(PICTURE)[0].headers.get("Content-Type")).toBe("image/jpeg");
+    expect(api.sent.map((sent) => sent.credentials)).toEqual(["include", "include", "include"]);
+  });
+
+  it("does not create the product twice when the picture fails", async () => {
+    const { api } = renderForm(productsResponse([]), {
+      [CREATE]: jsonResponse(withoutPicture, 201),
+      [PICTURE]: [jsonResponse({ detail: TOO_BIG }, 413), jsonResponse(orange)],
+      [CHANGE]: jsonResponse(withoutPicture),
+    });
+    await openNewForm();
+    await choosePicture();
+    await fillRequired("Laranja");
+    await save();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      `O produto foi salvo, mas a foto não foi enviada. ${TOO_BIG}`,
+    );
+
+    await save();
+
+    expect(await findCard("Laranja")).toBeVisible();
+    expect(api.to(CREATE)).toHaveLength(1);
+    expect(api.to(CHANGE)).toHaveLength(1);
+    expect(api.to(PICTURE)).toHaveLength(2);
+  });
+
+  it("sends only what changed", async () => {
+    const changed = { ...orange, price: "5.75" };
+    const { api, user } = renderForm(productsResponse([orange]), {
+      [CHANGE]: jsonResponse(changed),
+    });
+    await press(await findCard("Laranja"), "Editar");
+    const price = screen.getByLabelText("Preço por quilo (R$)");
+    await user.clear(price);
+    await user.type(price, "5.75");
+
+    await save();
+
+    expect(await findCard("Laranja")).toHaveTextContent("Valor R$ 5,75");
+    expect(api.to(CHANGE).map((sent) => sent.body)).toEqual([{ price: "5.75" }]);
+  });
+
+  it("locks the unit of a wanted product", async () => {
+    const lemon = { ...orange, public_id: "produto-2", name: "Limão" };
+    const { user } = renderForm(productsResponse([{ ...orange, unit_locked: true }, lemon]));
+    await press(await findCard("Limão"), "Editar");
+    expect(screen.getByLabelText("Vendido por")).toBeEnabled();
+    expect(screen.queryByText(LOCKED)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    await press(await findCard("Laranja"), "Editar");
+
+    const unit = screen.getByLabelText("Vendido por");
+    expect(unit).toBeDisabled();
+    expect(unit).toHaveAccessibleDescription(LOCKED);
   });
 });

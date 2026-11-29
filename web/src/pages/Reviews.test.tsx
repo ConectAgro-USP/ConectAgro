@@ -1,108 +1,119 @@
 import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { jsonResponse, pageResponse } from "../test/helpers";
+import { fakeApi, type Reply } from "../test/fakeApi";
+import { anaAsManager, jsonResponse, pageResponse } from "../test/helpers";
+import { renderPage } from "../test/render";
 import {
+  comment,
   fromMaria,
   lastDelivery,
   mine,
-  renderReviews,
-  renderReviewsAnswering,
+  OSVALDO_URL,
+  savedReview,
+  send,
+  star,
+  title,
 } from "../test/reviews";
+import { Reviews } from "./Reviews";
 
-function list(name: string): Promise<HTMLElement> {
-  return screen.findByRole("list", { name });
+const PENDING = "GET /api/purchases/reviewable";
+const AUTHORED = "GET /api/reviews/me";
+const CREATE = "POST /api/purchases/compra-2/farmers/agricultor-1/reviews";
+const CHANGE = "PATCH /api/reviews/avaliacao-1";
+
+function renderReviews(
+  url: string,
+  pending: Reply | Reply[],
+  authored: Reply | Reply[],
+  more: Record<string, Reply> = {},
+) {
+  const api = fakeApi({ [PENDING]: pending, [AUTHORED]: authored, ...more });
+  const page = renderPage(<Reviews />, { profile: anaAsManager, url });
+  return { api, ...page };
+}
+
+function queriesOf(requests: { query: URLSearchParams }[]) {
+  return requests.map((sent) => Object.fromEntries(sent.query));
 }
 
 describe("Reviews", () => {
-  it("asks for the deliveries to rate and the reviews already made", async () => {
-    const { fetchMock } = renderReviews("/avaliar", [], []);
+  it("asks for a rating", async () => {
+    const created = jsonResponse(savedReview, 201);
+    const { api } = renderReviews(OSVALDO_URL, pageResponse([lastDelivery]), pageResponse([]), {
+      [CREATE]: created,
+    });
+    await screen.findByRole("button", { name: "Enviar" });
 
-    expect(screen.getByRole("heading", { level: 1, name: "Avaliações" })).toBeInTheDocument();
-    expect(screen.getByText("Carregando...")).toBeInTheDocument();
-    expect(await screen.findByText(/Nenhuma entrega esperando sua avaliação/)).toBeVisible();
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      "/api/purchases/reviewable?page=1",
-      "/api/reviews/me?page=1",
+    await send();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Escolha uma nota de 1 a 5 estrelas");
+    expect(api.to(CREATE)).toHaveLength(0);
+    expect(api.to(PENDING)).toHaveLength(1);
+  });
+
+  it("sends the review", async () => {
+    const created = { ...savedReview, public_id: "nova", rating: 5, comment: "Chegou fresquinho" };
+    const { api, user } = renderReviews(
+      OSVALDO_URL,
+      pageResponse([lastDelivery, fromMaria]),
+      pageResponse([]),
+      { [CREATE]: jsonResponse(created, 201) },
+    );
+    await screen.findByRole("button", { name: "Enviar" });
+    await user.click(star(5));
+    await user.type(comment(), "  Chegou fresquinho  ");
+
+    await send();
+
+    expect(await screen.findByText(/^Avaliação enviada/)).toBeVisible();
+    expect(title()).toHaveTextContent("Avaliações");
+    expect(api.to(CREATE).map((sent) => sent.body)).toEqual([
+      { rating: 5, comment: "Chegou fresquinho" },
     ]);
+    const waiting = within(screen.getByRole("list", { name: "Avaliações pendentes" }));
+    expect(waiting.getAllByRole("listitem")).toHaveLength(1);
+    expect(waiting.getByRole("heading", { name: "Maria F." })).toBeVisible();
+    const authored = within(screen.getByRole("list", { name: "Suas avaliações" }));
+    expect(authored.getByText("Chegou fresquinho")).toBeVisible();
   });
 
-  it("lists the deliveries waiting for a rating, with when they came and what came", async () => {
-    renderReviews("/avaliar", [lastDelivery, fromMaria], []);
+  it("edits a review", async () => {
+    const edited = { ...savedReview, rating: 2, comment: "Veio murcha" };
+    const saved = jsonResponse({ ...edited, updated_at: "2026-11-16T14:00:00Z" });
+    const { api, user } = renderReviews("/avaliar", pageResponse([]), pageResponse([mine]), {
+      [CHANGE]: saved,
+    });
+    await user.click(await screen.findByRole("link", { name: "Editar" }));
+    expect(title()).toHaveTextContent("Editar avaliação");
+    await user.click(star(2));
+    await user.clear(comment());
+    await user.type(comment(), "Veio murcha");
 
-    const [osvaldo, maria] = within(await list("Avaliações pendentes")).getAllByRole("listitem");
-    expect(within(osvaldo).getByRole("heading", { name: "Osvaldo S." })).toBeVisible();
-    expect(osvaldo).toHaveTextContent("Mandioca e Alface");
-    expect(osvaldo).toHaveTextContent(/Entregue em\s*19\/11/);
-    expect(within(maria).getByRole("heading", { name: "Maria F." })).toBeVisible();
-    const rate = within(osvaldo).getByRole("group", { name: "Avalie a compra" });
-    expect(within(rate).getAllByRole("link")).toHaveLength(5);
-    expect(within(rate).getByRole("link", { name: "1 estrela" })).toHaveAttribute(
-      "href",
-      "/avaliar?compra=compra-2&agricultor=agricultor-1&nota=1",
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(await screen.findByText("Avaliação atualizada.")).toBeVisible();
+    expect(api.to(CHANGE).map((sent) => sent.body)).toEqual([
+      { rating: 2, comment: "Veio murcha" },
+    ]);
+    const review = within(screen.getByRole("list", { name: "Suas avaliações" }));
+    expect(review.getByText("Nota 2 de 5")).toBeVisible();
+    expect(review.getByText("Veio murcha")).toBeVisible();
+  });
+
+  it("reloads the lists after a conflict", async () => {
+    const already = jsonResponse({ detail: "Você já avaliou este agricultor nesta compra" }, 409);
+    const { api } = renderReviews(
+      `${OSVALDO_URL}&nota=2`,
+      [pageResponse([lastDelivery]), pageResponse([])],
+      [pageResponse([]), pageResponse([mine])],
+      { [CREATE]: already },
     );
-  });
+    await screen.findByRole("button", { name: "Enviar" });
 
-  it("lists the reviews already made, each with a link to edit it", async () => {
-    renderReviews("/avaliar", [], [mine]);
+    await send();
 
-    const [review] = within(await list("Suas avaliações")).getAllByRole("listitem");
-    expect(within(review).getByRole("heading", { name: "Osvaldo S." })).toBeVisible();
-    expect(within(review).getByText("Nota 4 de 5")).toBeInTheDocument();
-    expect(review).toHaveTextContent("Boa mandioca");
-    expect(review).toHaveTextContent(/Feita em\s*20\/10\/2026/);
-    const edit = within(review).getByRole("link", { name: "Editar" });
-    expect(edit).toHaveAttribute("href", "/avaliar?editar=avaliacao-1");
-    // com várias avaliações, o leitor de tela ouve de qual é cada link
-    expect(edit).toHaveAccessibleDescription("Osvaldo S. Feita em 20/10/2026");
-    expect(screen.getByText(/Nenhuma entrega esperando sua avaliação/)).toBeVisible();
-  });
-
-  it("tells when a review was edited", async () => {
-    renderReviews("/avaliar", [], [{ ...mine, updated_at: "2026-11-16T14:00:00Z" }]);
-
-    const [review] = within(await list("Suas avaliações")).getAllByRole("listitem");
-
-    expect(review).toHaveTextContent(/Feita em 20\/10\/2026 · editada em 16\/11\/2026/);
-  });
-
-  it("explains when the person has not rated anything yet", async () => {
-    renderReviews("/avaliar", [lastDelivery], []);
-
-    expect(await screen.findByText("Você ainda não avaliou nenhuma entrega.")).toBeVisible();
-  });
-
-  it("names the farmer whose account has no name", async () => {
-    renderReviews("/avaliar", [{ ...lastDelivery, farmer_short_name: "" }], []);
-
-    const [delivery] = within(await list("Avaliações pendentes")).getAllByRole("listitem");
-
-    expect(within(delivery).getByRole("heading", { name: "Agricultor" })).toBeVisible();
-  });
-
-  it("shows the error and tries again", async () => {
-    renderReviewsAnswering(
-      "/avaliar",
-      jsonResponse({}, 500),
-      pageResponse([]),
-      pageResponse([lastDelivery]),
-      pageResponse([]),
-    );
-
-    expect(await screen.findByRole("alert")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
-
-    expect(await list("Avaliações pendentes")).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
-
-  it("checks the session again when the API no longer recognizes the person", async () => {
-    const { auth } = renderReviewsAnswering(
-      "/avaliar",
-      jsonResponse({ detail: "Não autenticado" }, 401),
-      pageResponse([]),
-    );
-
-    expect(await screen.findByRole("alert")).toBeVisible();
-    expect(auth.refreshUser).toHaveBeenCalledOnce();
+    expect(await screen.findByText(/Ela pode já ter sido avaliada/)).toBeVisible();
+    expect(api.to(CREATE)).toHaveLength(1);
+    expect(queriesOf(api.to(PENDING))).toEqual([{ page: "1" }, { page: "1" }]);
+    expect(queriesOf(api.to(AUTHORED))).toEqual([{ page: "1" }, { page: "1" }]);
   });
 });

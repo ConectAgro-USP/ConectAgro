@@ -1,8 +1,8 @@
-import { renderHook } from "@testing-library/react";
-import { cartKeyOf, useCart, type CartItem } from "../hooks/useCart";
-import { anaAsManager, fakeAuth, villageVilaVerde, withAuth } from "./helpers";
+import { act } from "@testing-library/react";
+import { cartKeyOf, type CartItem } from "../hooks/useCart";
+import { villageVilaVerde } from "./helpers";
 
-export const MANAGER_CART_KEY = cartKeyOf(villageVilaVerde.public_id);
+const MANAGER_CART_KEY = cartKeyOf(villageVilaVerde.public_id);
 
 export function storeCart(items: CartItem[], key = MANAGER_CART_KEY) {
   localStorage.setItem(key, JSON.stringify(items));
@@ -16,6 +16,11 @@ export function item(productPublicId: string, quantity = 1, unitPrice = "20.00")
   return { productPublicId, quantity, unitPrice, unit: "kg" };
 }
 
-export function renderCart(auth = fakeAuth({ user: anaAsManager })) {
-  return renderHook(() => useCart(), { wrapper: withAuth(auth) });
+// outra aba grava o carrinho, ou limpa tudo com null, e o navegador avisa esta
+export function changeInAnotherTab(items: CartItem[] | null, key = MANAGER_CART_KEY) {
+  act(() => {
+    if (items === null) localStorage.clear();
+    else storeCart(items, key);
+    window.dispatchEvent(new StorageEvent("storage", { key: items === null ? null : key }));
+  });
 }

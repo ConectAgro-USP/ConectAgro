@@ -29,6 +29,7 @@ export function useMyInterests() {
   const [total, adjustTotal] = useTracked(
     pages.received,
     latest === undefined ? undefined : centsOf(latest),
+    pages.loading,
   );
 
   function track(before: Interest, after: Interest | null) {

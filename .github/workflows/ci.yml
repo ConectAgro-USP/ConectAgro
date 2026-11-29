@@ -39,7 +39,7 @@ jobs:
 
       - name: Test web
         working-directory: ./web
-        run: npm test
+        run: npm test -- --coverage
 
       - name: Build web
         working-directory: ./web
@@ -73,7 +73,7 @@ jobs:
 
       - name: Test server
         working-directory: ./server
-        run: pytest
+        run: pytest --cov=src
 
   migrations:
     name: Migrations on PostgreSQL

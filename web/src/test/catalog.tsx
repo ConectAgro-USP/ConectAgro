@@ -1,9 +1,4 @@
 import type { CatalogProduct } from "../api/products";
-import { Dashboard } from "../pages/Dashboard";
-import { pageOf } from "./farmers";
-import { anaAsBuyer, fakeAuth, renderWithAuth } from "./helpers";
-import { answerMyInterests } from "./interests";
-import { Address, BackButton } from "./RouterProbe";
 
 export const feijao: CatalogProduct = {
   public_id: "produto-1",
@@ -23,28 +18,3 @@ export const feijao: CatalogProduct = {
 };
 
 export const couve: CatalogProduct = { ...feijao, public_id: "produto-2", name: "Couve" };
-
-// cada resposta vai para um pedido, e os que sobram recebem uma lista vazia
-export function renderCatalog(url: string, ...responses: Response[]) {
-  const fetchMock = vi.fn<typeof fetch>(async () => pageOf([]));
-  for (const response of responses) {
-    fetchMock.mockResolvedValueOnce(response);
-  }
-  vi.stubGlobal("fetch", fetchMock);
-  answerMyInterests();
-  const auth = fakeAuth({ user: anaAsBuyer("APROVADO") });
-  renderWithAuth(
-    <>
-      <Dashboard />
-      <Address />
-      <BackButton />
-    </>,
-    auth,
-    url,
-  );
-  return fetchMock;
-}
-
-export function requested(fetchMock: ReturnType<typeof renderCatalog>): string[] {
-  return fetchMock.mock.calls.map(([url]) => String(url));
-}

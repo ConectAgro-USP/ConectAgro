@@ -1,7 +1,5 @@
 import type { Interest } from "../api/interests";
-import { stubFetch } from "./helpers";
 import { mandioca } from "./interests";
-import { pageLoad, renderDetail } from "./productDetail";
 
 // o interesse do morador no produto da página
 export const openInterest: Interest = {
@@ -25,12 +23,3 @@ export const delivered: Interest = {
   ...openInterest,
   purchase: { ...inPurchase.purchase!, status: "ENTREGUE", closed_at: "2026-11-25T15:00:00Z" },
 };
-
-type ListAnswer = Interest[] | Response;
-
-// as listas respondem às leituras do morador, e o resto vem depois da página
-export function renderResident(lists: ListAnswer[], ...more: Response[]) {
-  const fetchMock = stubFetch(...pageLoad(), ...more);
-  renderDetail(undefined, undefined, ...lists);
-  return fetchMock;
-}
