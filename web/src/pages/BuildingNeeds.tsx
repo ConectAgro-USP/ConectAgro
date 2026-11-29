@@ -7,6 +7,7 @@ import { PrimaryButton, SecondaryButton } from "../components/Button";
 import { FormError } from "../components/FormError";
 import { PageTitle } from "../components/PageTitle";
 import { ProductPicture } from "../components/ProductPicture";
+import { CHECKED_OUTLINE } from "../components/selection";
 import { ShowMore } from "../components/ShowMore";
 import { CARD_SURFACE } from "../components/surface";
 import { ToggleGroup } from "../components/ToggleGroup";
@@ -22,11 +23,11 @@ import { useBuildingNeeds } from "../hooks/useBuildingNeeds";
 import { CART_LIMIT, useCart } from "../hooks/useCart";
 
 const ROW_CLASSES =
-  `overflow-hidden ${CARD_SURFACE} has-checked:border-lime-800 has-checked:bg-lime-50 ` +
+  `overflow-hidden ${CARD_SURFACE} has-checked:border-lime-800 ${CHECKED_OUTLINE} ` +
   "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 " +
   "has-focus-visible:outline-lime-800";
-const LABEL_CLASSES =
-  "flex cursor-pointer items-start gap-4 p-4 has-disabled:cursor-not-allowed sm:p-5";
+const LABEL_CLASSES = "flex cursor-pointer has-disabled:cursor-not-allowed";
+const FIELDS_CLASSES = "flex min-w-0 flex-1 items-start gap-4 p-4 sm:p-5";
 const LINK_CLASSES =
   "rounded font-bold text-lime-800 underline focus-visible:outline-2 " +
   "focus-visible:outline-lime-800";
@@ -73,35 +74,37 @@ function NeedRow({ need, selected, onSelect }: Readonly<NeedRowProps>) {
     <li className={ROW_CLASSES}>
       {/* o rótulo envolve a caixa, então a linha inteira seleciona */}
       <label className={LABEL_CLASSES}>
-        <input
-          type="checkbox"
-          aria-label={`Selecionar ${product.name} de ${seller}`}
-          aria-describedby={soldOut ? noteId : undefined}
-          checked={selected}
-          disabled={soldOut}
-          onChange={(event) => onSelect(event.target.checked)}
-          className="mt-1 size-6 shrink-0 accent-lime-800 focus-visible:outline-none"
-        />
-        <ProductPicture url={product.picture_url} className="w-16 shrink-0 rounded-xl sm:w-28" />
-        <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-bold break-words">{product.name}</h2>
-          <p className="break-words text-stone-700">{seller}</p>
-          <p className="text-stone-700">{totalOf(need)}</p>
-          <p className="text-stone-700">
-            {formatUnitPrice(product.price, product.unit)},{" "}
-            {formatStock(product.quantity, product.unit)}
-          </p>
-          <p className="font-bold">
-            Custo estimado{" "}
-            <span className="tabular-nums">
-              {formatMoney(need.total_quantity * Number(product.price))}
-            </span>
-          </p>
-          {soldOut && (
-            <p id={noteId} className="font-bold text-amber-700">
-              Sem estoque
+        <ProductPicture url={product.picture_url} className="w-16 shrink-0 sm:w-28" fill />
+        <div className={FIELDS_CLASSES}>
+          <input
+            type="checkbox"
+            aria-label={`Selecionar ${product.name} de ${seller}`}
+            aria-describedby={soldOut ? noteId : undefined}
+            checked={selected}
+            disabled={soldOut}
+            onChange={(event) => onSelect(event.target.checked)}
+            className="mt-1 size-6 shrink-0 accent-lime-800 focus-visible:outline-none"
+          />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl font-bold break-words">{product.name}</h2>
+            <p className="break-words text-stone-700">{seller}</p>
+            <p className="text-stone-700">{totalOf(need)}</p>
+            <p className="text-stone-700">
+              {formatUnitPrice(product.price, product.unit)},{" "}
+              {formatStock(product.quantity, product.unit)}
             </p>
-          )}
+            <p className="font-bold">
+              Custo estimado{" "}
+              <span className="tabular-nums">
+                {formatMoney(need.total_quantity * Number(product.price))}
+              </span>
+            </p>
+            {soldOut && (
+              <p id={noteId} className="font-bold text-amber-700">
+                Sem estoque
+              </p>
+            )}
+          </div>
         </div>
       </label>
       <p className="border-t border-stone-200 px-4 py-3 sm:px-5">

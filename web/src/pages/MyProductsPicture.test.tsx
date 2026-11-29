@@ -32,7 +32,7 @@ describe("MyProducts, sending the product's photo", () => {
     renderProducts(productsResponse([]));
     await openNewForm();
 
-    expect(screen.getByLabelText("Tirar ou escolher foto")).toHaveAttribute("accept", "image/*");
+    expect(screen.getByLabelText("Escolher foto")).toHaveAttribute("accept", "image/*");
     await choosePicture();
 
     expect(vi.mocked(shrinkPicture).mock.calls[0][0]).toHaveProperty("name", "laranja.jpg");

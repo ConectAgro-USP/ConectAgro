@@ -1,11 +1,11 @@
 import { useId, useState } from "react";
 import type { LinkStatus } from "../api/profiles";
 import type { Resident } from "../api/residents";
-import { formatDay } from "../format";
+import { formatFullDay } from "../format";
 import { useFocusWithoutScroll } from "../hooks/useFocusWithoutScroll";
 import { Avatar } from "./Avatar";
 import { DangerButton, PrimaryButton, SecondaryButton } from "./Button";
-import { CARD_SURFACE } from "./surface";
+import { CARD_FOOTER, CARD_SURFACE } from "./surface";
 
 const ACTIONS_CLASSES = "mt-6 flex flex-wrap items-center justify-end gap-x-6 gap-y-3";
 // no celular os dois botões dividem a largura do cartão
@@ -82,75 +82,75 @@ export function ResidentCard({
   const buttonProps = { "aria-describedby": nameId, disabled, size: "compact" as const };
 
   return (
-    <li className={`px-6 py-6 sm:px-10 ${CARD_SURFACE}`}>
-      <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
-        <div className="flex min-w-0 flex-1 basis-64 items-start gap-5">
-          <Avatar name={name} plain />
-          <div className="min-w-0">
-            <h2 id={nameId} className="text-2xl">
-              {name}
-            </h2>
-            {email && <p className="break-words text-stone-600">{email}</p>}
-          </div>
-        </div>
-        <div className="text-lg sm:text-right">
-          <p className="font-bold">{residence(resident)}</p>
-          <p className="text-stone-600">
-            Pediu em <span className="tabular-nums">{formatDay(resident.link_requested_at)}</span>
-          </p>
-        </div>
-      </div>
-      {/* fica sempre no HTML para o leitor de tela anunciar a resposta */}
-      <output className={answer ? "mt-6 block font-bold sm:text-right" : "block"}>{answer}</output>
-      <div className={ACTIONS_CLASSES}>
-        {confirming && (
-          <>
-            {/* em duas linhas os botões descem, longe do primeiro clique */}
-            <div className="w-full space-y-3 sm:text-right">
-              <p className="font-bold">{confirmation.ask(name)}</p>
-              <p>{confirmation.hint}</p>
+    <li className={CARD_SURFACE}>
+      <div className="px-6 py-6 sm:px-10">
+        <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
+          <div className="flex min-w-0 flex-1 basis-64 items-start gap-5">
+            <Avatar name={name} plain />
+            <div className="min-w-0">
+              <h2 id={nameId} className="text-2xl">
+                {name}
+              </h2>
+              {email && <p className="break-words text-stone-600">{email}</p>}
             </div>
-            <div className={CONFIRM_ROW_CLASSES}>
-              {status === "RECUSADO" ? (
-                <PrimaryButton type="button" {...buttonProps} onClick={onApprove}>
-                  {confirmation.confirm}
-                </PrimaryButton>
-              ) : (
-                <DangerButton {...buttonProps} onClick={onReject}>
-                  {confirmation.confirm}
-                </DangerButton>
-              )}
-              <SecondaryButton id={backId} {...buttonProps} onClick={() => setConfirmingAt(null)}>
-                Voltar
+          </div>
+          <p className="text-lg font-bold sm:text-right">{residence(resident)}</p>
+        </div>
+        {/* fica sempre no HTML para o leitor de tela anunciar a resposta */}
+        <output className={answer ? "mt-6 block font-bold sm:text-right" : "block"}>{answer}</output>
+        <div className={ACTIONS_CLASSES}>
+          {confirming && (
+            <>
+              {/* em duas linhas os botões descem, longe do primeiro clique */}
+              <div className="w-full space-y-3 sm:text-right">
+                <p className="font-bold">{confirmation.ask(name)}</p>
+                <p>{confirmation.hint}</p>
+              </div>
+              <div className={CONFIRM_ROW_CLASSES}>
+                {status === "RECUSADO" ? (
+                  <PrimaryButton type="button" {...buttonProps} onClick={onApprove}>
+                    {confirmation.confirm}
+                  </PrimaryButton>
+                ) : (
+                  <DangerButton {...buttonProps} onClick={onReject}>
+                    {confirmation.confirm}
+                  </DangerButton>
+                )}
+                <SecondaryButton id={backId} {...buttonProps} onClick={() => setConfirmingAt(null)}>
+                  Voltar
+                </SecondaryButton>
+              </div>
+            </>
+          )}
+          {!confirming && status === "PENDENTE" && (
+            <div className={BUTTON_ROW_CLASSES}>
+              <SecondaryButton
+                {...buttonProps}
+                onClick={() => setConfirmingAt(status)}
+                className={BUTTON_CLASSES}
+              >
+                Recusar
               </SecondaryButton>
+              <PrimaryButton
+                type="button"
+                {...buttonProps}
+                onClick={onApprove}
+                className={BUTTON_CLASSES}
+              >
+                Aprovar
+              </PrimaryButton>
             </div>
-          </>
-        )}
-        {!confirming && status === "PENDENTE" && (
-          <div className={BUTTON_ROW_CLASSES}>
-            <SecondaryButton
-              {...buttonProps}
-              onClick={() => setConfirmingAt(status)}
-              className={BUTTON_CLASSES}
-            >
-              Recusar
+          )}
+          {!confirming && status !== "PENDENTE" && (
+            <SecondaryButton {...buttonProps} onClick={() => setConfirmingAt(status)}>
+              {confirmation.confirm}
             </SecondaryButton>
-            <PrimaryButton
-              type="button"
-              {...buttonProps}
-              onClick={onApprove}
-              className={BUTTON_CLASSES}
-            >
-              Aprovar
-            </PrimaryButton>
-          </div>
-        )}
-        {!confirming && status !== "PENDENTE" && (
-          <SecondaryButton {...buttonProps} onClick={() => setConfirmingAt(status)}>
-            {confirmation.confirm}
-          </SecondaryButton>
-        )}
+          )}
+        </div>
       </div>
+      <p className={`${CARD_FOOTER} px-6 py-4 text-lg text-stone-600 sm:px-10`}>
+        Pediu em <span className="tabular-nums">{formatFullDay(resident.link_requested_at)}</span>
+      </p>
     </li>
   );
 }

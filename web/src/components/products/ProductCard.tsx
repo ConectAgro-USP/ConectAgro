@@ -8,11 +8,11 @@ import { useFocusWithoutScroll } from "../../hooks/useFocusWithoutScroll";
 import { DangerButton, PrimaryButton, SecondaryButton } from "../Button";
 import { FormError } from "../FormError";
 import { ProductPicture } from "../ProductPicture";
-import { CARD_SURFACE, CARD_TAB } from "../surface";
+import { CARD_FOOTER, CARD_SURFACE, CARD_TAB } from "../surface";
 import { EXPIRING_SOON_DAYS, STATE_LABELS, stateOf, type ProductState } from "./productState";
 
 const CARD_CLASSES = `relative flex flex-col overflow-hidden sm:flex-row ${CARD_SURFACE}`;
-const PICTURE_CLASSES = "w-full shrink-0 sm:my-6 sm:ml-6 sm:w-48 sm:rounded-2xl";
+const PICTURE_CLASSES = "aspect-4/3 w-full shrink-0 sm:aspect-auto sm:w-48";
 const NAME_LINK_CLASSES =
   "rounded-sm underline decoration-stone-300 decoration-2 underline-offset-4 " +
   "hover:decoration-lime-800 focus-visible:outline-2 focus-visible:outline-offset-2 " +
@@ -69,81 +69,85 @@ export function ProductCard({
 
   return (
     <li className={CARD_CLASSES}>
-      <ProductPicture url={product.picture_url} className={PICTURE_CLASSES} />
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-6 p-6 sm:px-8">
-        <div className="space-y-2 sm:pr-52">
-          <h2 id={nameId} className="text-2xl break-words sm:text-3xl">
-            <Link to={`/produtos/${product.public_id}`} className={NAME_LINK_CLASSES}>
-              {product.name}
-            </Link>
-          </h2>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className={`${CHIP_CLASSES} ${STATE_CLASSES[state]}`}>
-              {STATE_LABELS[state]}
-            </span>
-            <span className="text-stone-600">
-              Estoque: {formatQuantity(product.quantity, product.unit)}
-            </span>
-          </p>
-          {state !== "available" && (
-            <p className="flex items-center gap-2 font-bold text-stone-700">
-              <EyeOffIcon aria-hidden="true" className="size-5 shrink-0" />
-              Compradores não veem este produto
+      <ProductPicture url={product.picture_url} className={PICTURE_CLASSES} fill />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex flex-1 flex-col justify-between gap-6 p-6 sm:px-8">
+          <div className="space-y-2 sm:pr-52">
+            <h2 id={nameId} className="text-2xl break-words sm:text-3xl">
+              <Link to={`/produtos/${product.public_id}`} className={NAME_LINK_CLASSES}>
+                {product.name}
+              </Link>
+            </h2>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className={`${CHIP_CLASSES} ${STATE_CLASSES[state]}`}>
+                {STATE_LABELS[state]}
+              </span>
+              <span className="text-stone-600">
+                Estoque: {formatQuantity(product.quantity, product.unit)}
+              </span>
             </p>
-          )}
+            {state !== "available" && (
+              <p className="flex items-center gap-2 font-bold text-stone-700">
+                <EyeOffIcon aria-hidden="true" className="size-5 shrink-0" />
+                Compradores não veem este produto
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-end justify-end gap-x-6 gap-y-4">
+            {confirming ? (
+              <div className="space-y-3 sm:text-right">
+                <p>
+                  <span className="font-bold">Remover {product.name}?</span> O produto sai do
+                  catálogo e não pode ser recuperado.
+                </p>
+                <FormError message={removal.error} />
+                <div className={BUTTON_ROW_CLASSES}>
+                  {/* um clique duplo em Remover cai aqui, e não remove */}
+                  <SecondaryButton
+                    id={backId}
+                    {...buttonProps}
+                    onClick={goBack}
+                    className={BUTTON_CLASSES}
+                  >
+                    Voltar
+                  </SecondaryButton>
+                  <DangerButton
+                    {...buttonProps}
+                    onClick={() => removal.run(onRemove)}
+                    className={BUTTON_CLASSES}
+                  >
+                    Remover
+                  </DangerButton>
+                </div>
+              </div>
+            ) : (
+              <div className="w-full space-y-3 sm:w-auto">
+                <FormError message={availability.error} />
+                <div className={ACTION_ROW_CLASSES}>
+                  {/* longe do Remover vermelho que aparece na confirmação */}
+                  <SecondaryButton {...buttonProps} onClick={askToRemove}>
+                    Remover
+                  </SecondaryButton>
+                  <SecondaryButton
+                    {...buttonProps}
+                    onClick={() => availability.run(() => onSetAvailable(!product.is_available))}
+                    className="order-first col-span-2 sm:order-none"
+                  >
+                    {product.is_available ? "Pausar vendas" : "Retomar vendas"}
+                  </SecondaryButton>
+                  <PrimaryButton type="button" {...buttonProps} onClick={onEdit}>
+                    Editar
+                  </PrimaryButton>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className={`${CARD_FOOTER} px-6 py-4 sm:rounded-bl-none sm:px-8`}>
           <p className="text-xl font-bold">
             Valor <span className="tabular-nums">{formatMoney(product.price)}</span>{" "}
             <span className="font-normal">{pricePer(product.unit)}</span>
           </p>
-          {confirming ? (
-            <div className="space-y-3 sm:text-right">
-              <p>
-                <span className="font-bold">Remover {product.name}?</span> O produto sai do
-                catálogo e não pode ser recuperado.
-              </p>
-              <FormError message={removal.error} />
-              <div className={BUTTON_ROW_CLASSES}>
-                {/* um clique duplo em Remover cai aqui, e não remove */}
-                <SecondaryButton
-                  id={backId}
-                  {...buttonProps}
-                  onClick={goBack}
-                  className={BUTTON_CLASSES}
-                >
-                  Voltar
-                </SecondaryButton>
-                <DangerButton
-                  {...buttonProps}
-                  onClick={() => removal.run(onRemove)}
-                  className={BUTTON_CLASSES}
-                >
-                  Remover
-                </DangerButton>
-              </div>
-            </div>
-          ) : (
-            <div className="w-full space-y-3 sm:w-auto">
-              <FormError message={availability.error} />
-              <div className={ACTION_ROW_CLASSES}>
-                {/* longe do Remover vermelho que aparece na confirmação */}
-                <SecondaryButton {...buttonProps} onClick={askToRemove}>
-                  Remover
-                </SecondaryButton>
-                <SecondaryButton
-                  {...buttonProps}
-                  onClick={() => availability.run(() => onSetAvailable(!product.is_available))}
-                  className="order-first col-span-2 sm:order-none"
-                >
-                  {product.is_available ? "Pausar vendas" : "Retomar vendas"}
-                </SecondaryButton>
-                <PrimaryButton type="button" {...buttonProps} onClick={onEdit}>
-                  Editar
-                </PrimaryButton>
-              </div>
-            </div>
-          )}
         </div>
       </div>
       <p className={`${CARD_TAB} tabular-nums ${tabColor}`}>

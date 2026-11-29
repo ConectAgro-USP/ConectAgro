@@ -68,7 +68,7 @@ export function stubPreviews() {
   Object.assign(URL, { createObjectURL: vi.fn(() => "blob:foto"), revokeObjectURL: vi.fn() });
 }
 
-export function choosePicture(label = "Tirar ou escolher foto") {
+export function choosePicture(label = "Escolher foto") {
   const file = new File(["foto"], "laranja.jpg", { type: "image/jpeg" });
   return userEvent.upload(screen.getByLabelText(label), file);
 }

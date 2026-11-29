@@ -75,11 +75,11 @@ describe("MyReviews", () => {
     expect(within(second).getByText("Nota 4 de 5")).toBeInTheDocument();
   });
 
-  it("shows a review without comment with only the stars and the date", async () => {
+  it("shows a review without comment with only the products, the stars and the date", async () => {
     renderReviews(jsonResponse(received(silent)));
 
     const [card] = await findCards();
-    expect(card).toHaveTextContent(/^Nota 4 de 5\s*Feita em\s*31\/12\/2025$/);
+    expect(card).toHaveTextContent(/^Alface\s*Nota 4 de 5\s*Feita em\s*31\/12\/2025$/);
   });
 
   it("only shows the reviews, with nothing to change them", async () => {

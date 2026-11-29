@@ -1,11 +1,12 @@
 import { useId } from "react";
+import { SELECTED_OUTLINE } from "./selection";
 
 // no celular os botões dividem a largura, e quebram de linha se não couberem
 const TOGGLE_CLASSES =
   "h-11 flex-1 rounded-full border border-stone-400 bg-white px-2 font-bold whitespace-nowrap " +
   "sm:flex-none sm:px-5 focus-visible:outline-2 focus-visible:outline-offset-2 " +
-  "focus-visible:outline-lime-800 aria-pressed:border-lime-800 aria-pressed:bg-lime-100 " +
-  "aria-pressed:text-lime-800 disabled:cursor-not-allowed disabled:opacity-60";
+  "focus-visible:outline-lime-800 aria-pressed:border-lime-800 " +
+  "disabled:cursor-not-allowed disabled:opacity-60";
 
 export interface ToggleOption<Value> {
   value: Value;
@@ -47,18 +48,21 @@ export function ToggleGroup<Value>({
           {label}
         </span>
       )}
-      {options.map((option) => (
-        <button
-          key={option.label}
-          type="button"
-          aria-pressed={option.value === value}
-          disabled={disabled}
-          onClick={() => onChange(option.value)}
-          className={TOGGLE_CLASSES}
-        >
-          {option.label}
-        </button>
-      ))}
+      {options.map((option) => {
+        const pressed = option.value === value;
+        return (
+          <button
+            key={option.label}
+            type="button"
+            aria-pressed={pressed}
+            disabled={disabled}
+            onClick={() => onChange(option.value)}
+            className={pressed ? `${TOGGLE_CLASSES} ${SELECTED_OUTLINE}` : TOGGLE_CLASSES}
+          >
+            {option.label}
+          </button>
+        );
+      })}
     </fieldset>
   );
 }

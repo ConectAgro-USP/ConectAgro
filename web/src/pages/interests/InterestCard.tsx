@@ -2,6 +2,7 @@ import { useId, useState, type SubmitEvent } from "react";
 import type { Interest } from "../../api/interests";
 import { DangerButton, PrimaryButton, SecondaryButton } from "../../components/Button";
 import { FormError } from "../../components/FormError";
+import { ProductPicture } from "../../components/ProductPicture";
 import { CARD_SURFACE } from "../../components/surface";
 import { formatQuantity, quantityLabel } from "../../format";
 import { useAction } from "../../hooks/useAction";
@@ -9,11 +10,11 @@ import { useFocusWithoutScroll } from "../../hooks/useFocusWithoutScroll";
 import { AVAILABLE, deliveredText, interestState, purchaseText } from "../../interestState";
 import { InterestSummary } from "./InterestSummary";
 
-const CARD_CLASSES = `p-5 sm:px-6 ${CARD_SURFACE}`;
+const CARD_CLASSES = `flex overflow-hidden ${CARD_SURFACE}`;
 const QUANTITY_CLASSES =
   "h-11 w-full min-w-0 rounded-xl border border-stone-400 bg-white px-4 text-lg font-bold " +
   "text-stone-900 tabular-nums focus:border-lime-800 focus:outline-1 focus:outline-lime-800 " +
-  "disabled:cursor-not-allowed disabled:bg-stone-100 sm:w-36";
+  "disabled:cursor-not-allowed disabled:bg-stone-100 basis-full sm:w-36 sm:basis-auto";
 const BODY_CLASSES = "mt-4 sm:grid sm:grid-cols-[1fr_auto] sm:items-end sm:gap-x-6";
 const ACTIONS_CLASSES = "mt-4 flex flex-wrap items-center justify-end gap-x-6 gap-y-3";
 const CONFIRM_ROW_CLASSES = "flex w-full flex-col gap-3 sm:w-auto sm:flex-row";
@@ -92,79 +93,86 @@ export function InterestCard({ interest, onSave, onRemove }: Readonly<InterestCa
 
   return (
     <li className={CARD_CLASSES}>
-      <InterestSummary interest={interest} name={name} nameId={nameId} />
-      <div className={BODY_CLASSES}>
-        {editable ? (
-          <form onSubmit={handleSubmit} className="space-y-2">
-            {reordering && <p className="font-bold text-stone-900">{details}</p>}
-            <label htmlFor={quantityId} className="block text-sm font-bold">
-              {quantityLabel(unit)}
-            </label>
-            <div className="flex gap-3">
-              <input
-                id={quantityId}
-                type="text"
-                inputMode="numeric"
-                maxLength={MAX_DIGITS}
-                value={quantity}
-                disabled={save.pending}
-                onChange={(event) => change(event.target.value)}
-                className={QUANTITY_CLASSES}
-              />
-              <PrimaryButton
+      <ProductPicture
+        url={interest.product?.picture_url ?? null}
+        className="w-16 shrink-0 sm:w-28"
+        fill
+      />
+      <div className="min-w-0 flex-1 p-4 sm:px-6 sm:py-5">
+        <InterestSummary interest={interest} name={name} nameId={nameId} />
+        <div className={BODY_CLASSES}>
+          {editable ? (
+            <form onSubmit={handleSubmit} className="space-y-2">
+              {reordering && <p className="font-bold text-stone-900">{details}</p>}
+              <label htmlFor={quantityId} className="block text-sm font-bold">
+                {quantityLabel(unit)}
+              </label>
+              <div className="flex flex-wrap gap-3 sm:flex-nowrap">
+                <input
+                  id={quantityId}
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={MAX_DIGITS}
+                  value={quantity}
+                  disabled={save.pending}
+                  onChange={(event) => change(event.target.value)}
+                  className={QUANTITY_CLASSES}
+                />
+                <PrimaryButton
+                  size="compact"
+                  aria-describedby={nameId}
+                  disabled={invalid || unchanged || save.pending}
+                  className="shrink-0"
+                >
+                  {reordering ? "Pedir de novo" : "Salvar"}
+                </PrimaryButton>
+              </div>
+              {invalid && <FormError message={atLeastOne} />}
+              <FormError message={save.error} />
+            </form>
+          ) : (
+            <div className="text-stone-600">
+              <p className="text-lg font-bold text-stone-900 tabular-nums">
+                {formatQuantity(interest.quantity, unit)}
+              </p>
+              <p>{details}</p>
+              {/* a recusa segue à vista depois da releitura */}
+              <FormError message={save.error} />
+            </div>
+          )}
+          <div className={`${ACTIONS_CLASSES} ${confirming ? "sm:col-span-2" : idleActions}`}>
+            {confirming ? (
+              <>
+                {/* em duas linhas os botões descem, longe do primeiro toque */}
+                <div className="w-full space-y-3 sm:text-right">
+                  <p className="font-bold">Remover o interesse em {name}?</p>
+                  <p>{REMOVAL_EFFECTS[state]}</p>
+                </div>
+                <FormError message={removal.error} />
+                <div className={CONFIRM_ROW_CLASSES}>
+                  <DangerButton {...removalProps} onClick={() => removal.run(onRemove)}>
+                    Remover
+                  </DangerButton>
+                  <SecondaryButton id={backId} {...removalProps} onClick={goBack}>
+                    Voltar
+                  </SecondaryButton>
+                </div>
+              </>
+            ) : (
+              <SecondaryButton
                 size="compact"
                 aria-describedby={nameId}
-                disabled={invalid || unchanged || save.pending}
-                className="shrink-0"
+                disabled={save.pending}
+                onClick={() => setConfirming(true)}
               >
-                {reordering ? "Pedir de novo" : "Salvar"}
-              </PrimaryButton>
-            </div>
-            {invalid && <FormError message={atLeastOne} />}
-            <FormError message={save.error} />
-          </form>
-        ) : (
-          <div className="text-stone-600">
-            <p className="text-lg font-bold text-stone-900 tabular-nums">
-              {formatQuantity(interest.quantity, unit)}
-            </p>
-            <p>{details}</p>
-            {/* a recusa segue à vista depois da releitura */}
-            <FormError message={save.error} />
+                Remover
+              </SecondaryButton>
+            )}
           </div>
-        )}
-        <div className={`${ACTIONS_CLASSES} ${confirming ? "sm:col-span-2" : idleActions}`}>
-          {confirming ? (
-            <>
-              {/* em duas linhas os botões descem, longe do primeiro toque */}
-              <div className="w-full space-y-3 sm:text-right">
-                <p className="font-bold">Remover o interesse em {name}?</p>
-                <p>{REMOVAL_EFFECTS[state]}</p>
-              </div>
-              <FormError message={removal.error} />
-              <div className={CONFIRM_ROW_CLASSES}>
-                <DangerButton {...removalProps} onClick={() => removal.run(onRemove)}>
-                  Remover
-                </DangerButton>
-                <SecondaryButton id={backId} {...removalProps} onClick={goBack}>
-                  Voltar
-                </SecondaryButton>
-              </div>
-            </>
-          ) : (
-            <SecondaryButton
-              size="compact"
-              aria-describedby={nameId}
-              disabled={save.pending}
-              onClick={() => setConfirming(true)}
-            >
-              Remover
-            </SecondaryButton>
-          )}
         </div>
+        {/* fica sempre no HTML para o leitor de tela anunciar a mudança */}
+        <output className={saved ? "mt-4 block font-bold text-lime-800" : "block"}>{saved}</output>
       </div>
-      {/* fica sempre no HTML para o leitor de tela anunciar a mudança */}
-      <output className={saved ? "mt-4 block font-bold text-lime-800" : "block"}>{saved}</output>
     </li>
   );
 }
