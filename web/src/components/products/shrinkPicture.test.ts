@@ -1,4 +1,10 @@
-import { fitWithin, MAX_BYTES, shrinkPicture, type PictureTools } from "./shrinkPicture";
+import {
+  AVATAR_EDGES,
+  fitWithin,
+  MAX_BYTES,
+  shrinkPicture,
+  type PictureTools,
+} from "./shrinkPicture";
 
 const KB = 1024;
 
@@ -68,6 +74,14 @@ describe("shrinkPicture", () => {
 
     const widths = new Set(encodedSizes(encode).map(([width]) => width));
     expect(widths).toEqual(new Set([600, 480]));
+  });
+
+  it("uses the smaller edges given for a profile photo", async () => {
+    const { tools, encode } = fakeTools(4032, 3024, [120 * KB]);
+
+    await shrinkPicture(new Blob(["foto"]), tools, AVATAR_EDGES);
+
+    expect(encodedSizes(encode)).toEqual([[512, 384, 0.85]]);
   });
 
   it("releases the decoded image when it is done", async () => {

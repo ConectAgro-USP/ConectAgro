@@ -111,6 +111,19 @@ export function updateProfile(changes: ProfileUpdate): Promise<ProfileRead> {
   return sendJson("PATCH", "/profiles/me", changes);
 }
 
+// o corpo são os bytes da foto, que o shrinkPicture sempre gera em JPEG
+export function uploadProfilePicture(picture: Blob): Promise<ProfileRead> {
+  return apiFetch<ProfileRead>("/profiles/me/picture", {
+    method: "POST",
+    body: picture,
+    headers: { "Content-Type": "image/jpeg" },
+  });
+}
+
+export function removeProfilePicture(): Promise<ProfileRead> {
+  return apiFetch<ProfileRead>("/profiles/me/picture", { method: "DELETE" });
+}
+
 export function previewApartment(cnpj: string): Promise<ApartmentPreview> {
   return apiFetch<ApartmentPreview>(`/profiles/apartment/preview?${new URLSearchParams({ cnpj })}`);
 }

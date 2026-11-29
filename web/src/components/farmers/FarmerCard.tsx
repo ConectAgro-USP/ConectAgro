@@ -54,7 +54,7 @@ export function FarmerCard({ farmer, interests }: Readonly<FarmerCardProps>) {
       <div className={`px-6 pb-6 sm:px-10 sm:pt-8 ${topSpace}`}>
         <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
           <div className="flex min-w-0 flex-1 basis-64 items-center gap-5">
-            <Avatar name={title} />
+            <Avatar name={title} url={farmer.picture_url} />
             <div className="min-w-0">
               <h2 id={nameId} className="text-2xl break-words sm:text-3xl">
                 {title}

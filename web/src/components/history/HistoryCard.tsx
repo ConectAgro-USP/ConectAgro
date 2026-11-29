@@ -13,6 +13,8 @@ const STATUS_CLASSES: Record<PurchaseStatus, string> = {
 
 interface HistoryCardProps {
   names: string[];
+  // uma foto para cada nome, na mesma ordem, e null onde só há a inicial
+  pictures?: (string | null)[];
   items: PurchaseItem[];
   status: PurchaseStatus;
   statusLabel: string;
@@ -28,6 +30,7 @@ interface HistoryCardProps {
 
 export function HistoryCard({
   names,
+  pictures = [],
   items,
   status,
   statusLabel,
@@ -54,7 +57,9 @@ export function HistoryCard({
           <div className="flex min-w-0 flex-1 basis-64 items-center gap-5">
             {avatars && (
               <div className="flex -space-x-3">
-                {people.map((name) => <Avatar key={name} name={name} />)}
+                {people.map((name) => (
+                  <Avatar key={name} name={name} url={pictures[names.indexOf(name)] ?? null} />
+                ))}
               </div>
             )}
             <div>

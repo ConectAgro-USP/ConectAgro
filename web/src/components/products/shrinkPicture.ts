@@ -1,6 +1,8 @@
 export const MAX_BYTES = 300 * 1024;
 // do maior para o menor, até a foto ficar abaixo do limite
 const EDGES = [1280, 960, 720, 480];
+// a foto de perfil aparece pequena, então pode ficar menor
+export const AVATAR_EDGES = [512, 384, 256];
 const QUALITIES = [0.85, 0.7, 0.55, 0.4];
 
 interface Decoded {
@@ -54,12 +56,16 @@ const canvasTools: PictureTools = {
 };
 
 // sempre gera um JPEG novo, que também deixa para trás a localização da foto
-export async function shrinkPicture(file: Blob, tools: PictureTools = canvasTools): Promise<Blob> {
+export async function shrinkPicture(
+  file: Blob,
+  tools: PictureTools = canvasTools,
+  edges: readonly number[] = EDGES,
+): Promise<Blob> {
   const decoded = await tools.decode(file);
   try {
     let smallest: Blob | null = null;
     let lastWidth = 0;
-    for (const edge of EDGES) {
+    for (const edge of edges) {
       const size = fitWithin(decoded.width, decoded.height, edge);
       if (size.width === lastWidth) continue;
       lastWidth = size.width;

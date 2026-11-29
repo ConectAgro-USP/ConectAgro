@@ -71,7 +71,7 @@ export function ResidentCard({
   // guarda em que situação a pergunta abriu, assim ela fecha sozinha depois da resposta
   const [confirmingAt, setConfirmingAt] = useState<LinkStatus | null>(null);
   const nameId = useId();
-  const { name, email } = resident.user;
+  const { name, email, picture_url: pictureUrl } = resident.user;
   const status = resident.link_status;
   const confirming = confirmingAt === status;
   const backId = useFocusWithoutScroll(confirming);
@@ -86,7 +86,7 @@ export function ResidentCard({
       <div className="px-6 py-6 sm:px-10">
         <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
           <div className="flex min-w-0 flex-1 basis-64 items-start gap-5">
-            <Avatar name={name} plain />
+            <Avatar name={name} url={pictureUrl} plain />
             <div className="min-w-0">
               <h2 id={nameId} className="text-2xl">
                 {name}

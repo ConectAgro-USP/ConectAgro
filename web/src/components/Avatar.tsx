@@ -3,15 +3,25 @@ import { useState } from "react";
 const BASE_CLASSES =
   "flex shrink-0 items-center justify-center overflow-hidden rounded-full " +
   "bg-stone-800 text-white uppercase";
-const SIZE_CLASSES = { sm: "size-8 text-sm", md: "size-14 text-xl" };
+const SIZE_CLASSES = {
+  sm: "size-8 text-sm",
+  md: "size-14 text-xl",
+  lg: "size-20 text-3xl",
+  xl: "size-40 text-6xl",
+};
 // o anel separa os avatares que ficam um sobre o outro
-const RING_CLASSES = { sm: "ring-2 ring-white", md: "ring-4 ring-white sm:size-16" };
+const RING_CLASSES = {
+  sm: "ring-2 ring-white",
+  md: "ring-4 ring-white sm:size-16",
+  lg: "ring-4 ring-white",
+  xl: "ring-4 ring-white",
+};
 
 interface AvatarProps {
   name: string;
   plain?: boolean;
   url?: string | null;
-  size?: "sm" | "md";
+  size?: keyof typeof SIZE_CLASSES;
   className?: string;
 }
 

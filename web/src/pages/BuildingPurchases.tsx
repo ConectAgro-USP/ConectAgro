@@ -94,6 +94,7 @@ function PurchaseCard({
         </>
       }
       names={purchase.purchase_parts.map(farmerName)}
+      pictures={purchase.purchase_parts.map((part) => part.farmer_picture_url)}
       items={purchase.purchase_parts.flatMap((part) => part.purchase_products)}
       status={purchase.status}
       statusLabel={MANAGER_STATUS_LABELS[purchase.status]}

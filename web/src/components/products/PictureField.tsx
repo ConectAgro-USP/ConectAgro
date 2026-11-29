@@ -6,7 +6,7 @@ import { FormError } from "../FormError";
 import { ProductPicture } from "../ProductPicture";
 import { TextField } from "../TextField";
 
-const CHOOSE_CLASSES =
+export const CHOOSE_PICTURE_CLASSES =
   "inline-flex h-14 cursor-pointer items-center gap-3 rounded-full border border-stone-400 " +
   "bg-white px-6 font-bold hover:bg-stone-50 peer-focus-visible:outline-2 " +
   "peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lime-800 " +
@@ -50,7 +50,7 @@ export function PictureField({ current, choice }: Readonly<PictureFieldProps>) {
             onChange={handleFile}
             className="peer sr-only"
           />
-          <label htmlFor={inputId} className={CHOOSE_CLASSES}>
+          <label htmlFor={inputId} className={CHOOSE_PICTURE_CLASSES}>
             <ImageIcon aria-hidden="true" className="size-6 shrink-0" />
             {preview ? "Trocar foto" : "Escolher foto"}
           </label>
