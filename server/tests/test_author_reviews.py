@@ -31,7 +31,9 @@ AUTHOR_FIELDS = LISTED_FIELDS | {
     "apartment_public_id",
     "buyer_public_id",
     "farmer_short_name",
+    "farmer_picture_url",
 }
+NO_PICTURE = {"farmer_picture_url": None}
 
 
 @pytest.fixture(autouse=True)
@@ -50,6 +52,7 @@ def test_reviewable_lists_delivered_parts_not_yet_reviewed_by_the_user(
     pending = [
         {"purchase_public_id": str(bought.public_id), "farmer_public_id": str(farmer.public_id)}
         | {"farmer_short_name": name, "delivered_at": None, "product_names": []}
+        | NO_PICTURE
         for bought, farmer, name in rows
     ]
     before = client.get(REVIEWABLE_URL)
@@ -108,13 +111,13 @@ def test_author_finds_own_reviews_to_edit(
     assert before.status_code == status.HTTP_200_OK
     assert [set(review) for review in before.json()["items"]] == [AUTHOR_FIELDS, AUTHOR_FIELDS]
     assert before.json()["items"] == [
-        latest.json() | {"farmer_short_name": "Lucas R."},
-        first.json() | {"farmer_short_name": "João L."},
+        latest.json() | {"farmer_short_name": "Lucas R."} | NO_PICTURE,
+        first.json() | {"farmer_short_name": "João L."} | NO_PICTURE,
     ]
     assert edit.status_code == status.HTTP_200_OK
     assert (after.json()["items"][1]["rating"], after.json()["items"][1]["comment"]) == (3, "Ótimo")
     assert after.json()["items"][1]["updated_at"] is not None
-    by_resident_listed = by_resident.json() | {"farmer_short_name": "João L."}
+    by_resident_listed = by_resident.json() | {"farmer_short_name": "João L."} | NO_PICTURE
     assert resident_reviews.json()["items"] == [by_resident_listed]
 
 

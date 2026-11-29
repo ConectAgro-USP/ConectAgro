@@ -79,6 +79,7 @@ class FarmerSearchService:
             farmer_search_item = FarmerSearchRead(
                 public_id=farmer.public_id,
                 name=farmer.short_name,
+                picture_url=farmer.picture_url,
                 farm_name=farmer.farm_name,
                 zip_code=farmer.zip_code,
                 distance_km=distances.get(farmer.id),

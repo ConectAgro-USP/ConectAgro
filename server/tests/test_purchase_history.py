@@ -83,6 +83,7 @@ def test_manager_sees_purchase_with_parts_items_and_totals(
                 "public_id": str(part.public_id),
                 "farmer_public_id": str(lettuce.farmer.public_id),
                 "farmer_short_name": "João L.",
+                "farmer_picture_url": None,
                 "status": "EM PROGRESSO",
                 "closed_at": None,
                 "total": "10.00",

@@ -147,6 +147,10 @@ class ProductPictureNotFoundError(Exception):
     pass
 
 
+class ProfilePictureNotFoundError(Exception):
+    pass
+
+
 class PictureTooLargeError(Exception):
     pass
 

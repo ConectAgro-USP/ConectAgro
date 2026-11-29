@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from src.models.farmer import Farmer
-from src.services.product_picture_service import MAX_PICTURE_BYTES
+from src.services.picture_rules import MAX_PICTURE_BYTES
 from tests.helpers import add_product
 from tests.pictures import JPEG, PNG, stored_pictures, upload
 

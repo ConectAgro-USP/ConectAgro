@@ -22,6 +22,7 @@ from src.repository.product_repository import ProductRepository
 from src.repository.profile_repository import ProfileRepository
 from src.repository.purchase_repository import PurchaseRepository
 from src.repository.review_repository import ReviewRepository
+from src.repository.user_picture_repository import UserPictureRepository
 from src.repository.user_repository import UserRepository
 from src.services.apartment_service import ApartmentService
 from src.services.auth_service import AuthService
@@ -37,6 +38,7 @@ from src.services.profile_service import ProfileService
 from src.services.purchase_service import PurchaseService
 from src.services.recent_cache import RecentCache
 from src.services.review_service import ReviewService
+from src.services.user_picture_service import UserPictureService
 
 # um client só, dividido entre as threads, reaproveita as conexões abertas
 http_client = httpx.Client()
@@ -166,6 +168,13 @@ def get_product_picture_service(
 
 
 ProductPictureServiceDep = Annotated[ProductPictureService, Depends(get_product_picture_service)]
+
+
+def get_user_picture_service(session: SessionDep) -> UserPictureService:
+    return UserPictureService(UserPictureRepository(session))
+
+
+UserPictureServiceDep = Annotated[UserPictureService, Depends(get_user_picture_service)]
 
 
 def get_interest_repository(session: SessionDep) -> InterestRepository:

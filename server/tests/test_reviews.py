@@ -14,6 +14,7 @@ from tests.helpers import add_farmer, add_resident, add_user, login, reviews_url
 
 REVIEWABLE_URL = "/api/purchases/reviewable"
 LISTED_FIELDS = {"public_id", "rating", "comment", "created_at", "updated_at"}
+OWN_FIELDS = LISTED_FIELDS | {"product_names", "delivered_at"}
 
 
 @pytest.fixture(autouse=True)
@@ -43,11 +44,12 @@ def test_manager_and_resident_review_and_farmer_gets_the_average(
     assert by_resident.json()["buyer_public_id"] == str(resident.public_id)
     assert by_resident.json()["comment"] == ""
     body = public.json()
-    assert body["items"] == own.json()["reviews"]
+    public_view = [{key: review[key] for key in LISTED_FIELDS} for review in own.json()["reviews"]]
+    assert body["items"] == public_view
     assert body["average_rating"] == own.json()["average_rating"]
     assert body["reviews_count"] == own.json()["reviews_count"]
     assert (own.json()["average_rating"], own.json()["reviews_count"]) == (3.5, 2)
-    assert [set(review) for review in own.json()["reviews"]] == [LISTED_FIELDS, LISTED_FIELDS]
+    assert [set(review) for review in own.json()["reviews"]] == [OWN_FIELDS, OWN_FIELDS]
     assert [review["rating"] for review in own.json()["reviews"]] == [2, 5]
 
 

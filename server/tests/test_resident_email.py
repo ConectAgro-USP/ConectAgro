@@ -36,7 +36,7 @@ def test_answer_to_a_request_no_longer_carries_the_email(
 
     response = client.post(f"{URL}/{resident.public_id}/{action}")
 
-    assert response.json()["user"] == {"name": "Bia Lima", "email": None}
+    assert response.json()["user"] == {"name": "Bia Lima", "email": None, "picture_url": None}
     # o cadastro da moradora continua com o e-mail, só a resposta da API esconde
     session.refresh(bia)
     assert bia.email == "bia@example.com"

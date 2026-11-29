@@ -1,5 +1,4 @@
 from datetime import UTC, datetime
-from hashlib import sha256
 from uuid import UUID
 
 from src.models.farmer import Farmer
@@ -9,26 +8,11 @@ from src.repository.product_picture_repository import ProductPictureRepository
 from src.repository.product_repository import ProductRepository
 from src.services.exceptions import (
     NotProductOwnerError,
-    PictureTooLargeError,
     ProductNotFoundError,
     ProductPictureNotFoundError,
-    UnsupportedPictureTypeError,
 )
+from src.services.picture_rules import PICTURE_VERSION_LENGTH, check_picture, etag_of
 from src.services.product_service import owner_read
-
-MAX_PICTURE_BYTES = 1024 * 1024
-PICTURE_VERSION_LENGTH = 12
-
-
-def picture_type(data: bytes) -> str | None:
-    # o tipo vem dos bytes iniciais, e não do que o navegador declarou
-    if data.startswith(b"\xff\xd8\xff"):
-        return "image/jpeg"
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "image/png"
-    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return "image/webp"
-    return None
 
 
 def picture_url(public_id: UUID, etag: str) -> str:
@@ -49,13 +33,9 @@ class ProductPictureService:
             raise ProductNotFoundError
         if product.farmer_id != farmer.id:
             raise NotProductOwnerError
-        if len(data) > MAX_PICTURE_BYTES:
-            raise PictureTooLargeError
-        detected = picture_type(data)
-        if detected is None or detected != content_type:
-            raise UnsupportedPictureTypeError
+        detected = check_picture(data, content_type)
 
-        etag = sha256(data).hexdigest()
+        etag = etag_of(data)
         # trava o produto, para dois envios não criarem duas fotos
         self.products.lock_product(product.id)
         picture = self.pictures.get_by_product_id(product.id)

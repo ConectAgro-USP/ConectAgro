@@ -119,6 +119,10 @@ class Review(ReviewBase, table=True):
         return self.farmer.short_name if self.farmer else None
 
     @property
+    def farmer_picture_url(self) -> str | None:
+        return self.farmer.picture_url if self.farmer else None
+
+    @property
     def purchase_public_id(self) -> UUID | None:
         return self.purchase.public_id if self.purchase else None
 
@@ -145,6 +149,7 @@ class ReviewRead(ReviewBase):
 
 class AuthorReviewRead(ReviewRead):
     farmer_short_name: str
+    farmer_picture_url: str | None
 
 
 class ReviewAuthor(NamedTuple):
@@ -158,6 +163,7 @@ class ReviewableRead(SQLModel):
     purchase_public_id: UUID
     farmer_public_id: UUID
     farmer_short_name: str
+    farmer_picture_url: str | None
     delivered_at: datetime | None
     product_names: list[str]
 
@@ -169,10 +175,15 @@ class FarmerReviewRead(ReviewBase):
     updated_at: datetime | None
 
 
+class OwnFarmerReviewRead(FarmerReviewRead):
+    product_names: list[str]
+    delivered_at: datetime | None
+
+
 class FarmerReviewsRead(SQLModel):
     average_rating: float | None
     reviews_count: int
-    reviews: list[FarmerReviewRead]
+    reviews: list[OwnFarmerReviewRead]
 
 
 class FarmerReviewsFilters(PageParams):

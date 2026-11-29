@@ -7,6 +7,7 @@ from src.models.product_picture import ProductPicture
 from src.models.purchase import Purchase, PurchasePart, PurchaseProduct
 from src.models.review import Review
 from src.models.user import User, UserRead
+from src.models.user_picture import UserPicture
 
 __all__ = [
     "Apartment",
@@ -20,5 +21,6 @@ __all__ = [
     "PurchaseProduct",
     "Review",
     "User",
+    "UserPicture",
     "UserRead",
 ]
