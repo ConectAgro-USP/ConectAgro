@@ -9,12 +9,11 @@ function requested(fetchMock: ReturnType<typeof renderVisitorApp>["fetchMock"]):
 }
 
 describe("catalog for a visitor", () => {
-  it("opens the home with the products and the slogan", async () => {
+  it("opens the home with the products and no building", async () => {
     const { fetchMock } = renderVisitorApp("/", { catalog: [pageOf([feijao, couve])] });
 
     expect(await screen.findByRole("link", { name: "Feijão carioca" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Couve" })).toBeVisible();
-    expect(screen.getByText("Conectando residências à agricultura familiar")).toBeVisible();
     expect(screen.queryByText(/Comprando para/)).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Produtos disponíveis");
     expect(document.title).toBe("Produtos · ConectAgro");
@@ -32,12 +31,12 @@ describe("catalog for a visitor", () => {
     expect(requested(fetchMock).some((url) => url.startsWith("/api/interests"))).toBe(false);
   });
 
-  it("searches from the band", async () => {
+  it("searches from the catalog", async () => {
     const { fetchMock } = renderVisitorApp("/", { catalog: [pageOf([feijao]), pageOf([couve])] });
     await screen.findByText("1 produto");
 
-    const band = screen.getAllByRole("searchbox", { name: "Buscar produto" }).at(-1)!;
-    await userEvent.type(band, "couve{Enter}");
+    const main = within(screen.getByRole("main"));
+    await userEvent.type(main.getByRole("searchbox", { name: "Buscar produto" }), "couve{Enter}");
 
     expect(await screen.findByRole("link", { name: "Couve" })).toBeVisible();
     expect(requested(fetchMock)).toContain("/api/products?q=couve&page=1");

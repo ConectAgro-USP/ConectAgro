@@ -289,6 +289,7 @@ export function Reviews() {
         <ReviewForm
           key={location.key}
           farmerName={farmerName(reviewable)}
+          farmerPictureUrl={reviewable.farmer_picture_url}
           context={deliveryContext(reviewable)}
           initial={{ rating: view.rating, comment: "" }}
           onSubmit={(values) =>
@@ -312,6 +313,7 @@ export function Reviews() {
         <ReviewForm
           key={location.key}
           farmerName={farmerName(review)}
+          farmerPictureUrl={review.farmer_picture_url}
           context={`Avaliação feita em ${formatFullDay(review.created_at)}`}
           initial={{ rating: review.rating, comment: review.comment }}
           editing

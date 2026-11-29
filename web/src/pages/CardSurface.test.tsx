@@ -15,7 +15,6 @@ import {
   mandioca,
   renderInterests,
 } from "../test/interests";
-import { pageLoad, renderDetail } from "../test/productDetail";
 import { findCard as findResident, renderResidents, tita } from "../test/residents";
 import { findCard as findSale, pageOf, pendingSale, renderSales } from "../test/sales";
 import { Dashboard } from "./Dashboard";
@@ -50,15 +49,6 @@ describe("superfície dos cartões", () => {
     renderSales(pageOf(pendingSale));
 
     expectSurface(await findSale(pendingSale.building_name));
-  });
-
-  it("vale para as caixas da página do produto", async () => {
-    stubFetch(...pageLoad());
-    renderDetail();
-
-    const name = await screen.findByRole("heading", { name: "Mandioca Natural" });
-    expectSurface(name.parentElement!.parentElement!);
-    expectSurface(screen.getByRole("heading", { name: "Descrição" }).closest("section")!);
   });
 
   it("vale para os cartões de moradores e de interesses", async () => {

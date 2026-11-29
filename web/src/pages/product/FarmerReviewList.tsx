@@ -24,13 +24,12 @@ export function FarmerReviewList({ reviews, pages }: Readonly<FarmerReviewListPr
   const written = reviews.filter((review) => review.comment.trim() !== "");
 
   if (written.length === 0) {
-    return null;
+    return <p className="mt-4 text-stone-600">Ainda não há comentários sobre este agricultor.</p>;
   }
   const shown = open ? written : written.slice(0, FIRST_SHOWN);
 
   return (
-    <section className="pt-3">
-      <h2 className="text-lg font-bold text-stone-900">Avaliações com comentário</h2>
+    <>
       <ul id={listId} className="divide-y divide-stone-200">
         {shown.map((review) => (
           <li key={review.public_id} className="py-4">
@@ -75,6 +74,6 @@ export function FarmerReviewList({ reviews, pages }: Readonly<FarmerReviewListPr
           <ChevronDownIcon aria-hidden="true" className={open ? "rotate-180" : ""} />
         </button>
       )}
-    </section>
+    </>
   );
 }

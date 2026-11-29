@@ -8,13 +8,15 @@ import { parseQuantity, SORT_LABELS } from "./catalogParams";
 
 const SELECT_CLASSES =
   "h-14 w-full rounded-lg border border-stone-400 bg-white px-4 text-lg focus:border-lime-800 " +
-  "focus:outline-1 focus:outline-lime-800 sm:w-60";
+  "focus:outline-1 focus:outline-lime-800";
 const FILTER_BUTTON_CLASSES =
   "flex h-14 shrink-0 items-center gap-2 rounded-full border border-stone-400 bg-white px-5 " +
   "font-bold focus-visible:outline-2 focus-visible:outline-offset-2 " +
   "focus-visible:outline-lime-800 aria-expanded:border-lime-800 aria-expanded:bg-lime-100 " +
-  "aria-expanded:text-lime-900 sm:hidden";
-const PANEL_CLASSES = "w-full gap-4 sm:flex sm:w-auto sm:flex-1 sm:flex-wrap sm:items-end";
+  "aria-expanded:text-lime-900 lg:hidden";
+// abaixo de 1024 px o formulário abre no botão, acima fica sempre aberto
+const PANEL_CLASSES =
+  "w-full gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end lg:grid lg:grid-cols-1 lg:items-stretch";
 
 interface CatalogControlsProps {
   filters: CatalogFilters;
@@ -40,9 +42,8 @@ export function CatalogControls({ filters, onChange }: Readonly<CatalogControlsP
   }
 
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      {/* até 1024 px a ordem fica numa linha e os filtros na de baixo */}
-      <div className="min-w-0 flex-1 sm:w-full sm:flex-none lg:w-60">
+    <div className="flex flex-wrap items-end gap-3 lg:flex-col lg:items-stretch lg:gap-4">
+      <div className="min-w-0 flex-1 lg:flex-none">
         <label htmlFor={sortId} className="mb-2 block font-bold">
           Ordenar por
         </label>
@@ -75,27 +76,23 @@ export function CatalogControls({ filters, onChange }: Readonly<CatalogControlsP
         onSubmit={apply}
         className={`${open ? "grid" : "hidden"} ${PANEL_CLASSES}`}
       >
-        <div className="sm:w-52">
-          <TextField
-            label="Vence depois de"
-            type="date"
-            required={false}
-            value={day}
-            onChange={(event) => setDay(event.target.value)}
-          />
-        </div>
-        <div className="sm:w-44">
-          <TextField
-            label="Quantidade mínima"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            step={1}
-            required={false}
-            value={quantity}
-            onChange={(event) => setQuantity(event.target.value)}
-          />
-        </div>
+        <TextField
+          label="Vence depois de"
+          type="date"
+          required={false}
+          value={day}
+          onChange={(event) => setDay(event.target.value)}
+        />
+        <TextField
+          label="Quantidade mínima"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          step={1}
+          required={false}
+          value={quantity}
+          onChange={(event) => setQuantity(event.target.value)}
+        />
         <PrimaryButton>Aplicar filtros</PrimaryButton>
       </form>
     </div>

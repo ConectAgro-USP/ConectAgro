@@ -19,3 +19,5 @@ export function useFarmerReviews(farmerPublicId: string) {
     pages,
   };
 }
+
+export type FarmerReviews = ReturnType<typeof useFarmerReviews>;

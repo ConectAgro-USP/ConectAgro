@@ -61,14 +61,12 @@ describe("BuildingPurchases, rating the deliveries", () => {
   });
 
   it("keeps the history when the deliveries to rate do not load", async () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    stubFetch(pageOf(purchase), jsonResponse({}, 500));
+    const fetchMock = stubFetch(pageOf(purchase), jsonResponse({}, 500));
     renderWithAuth(<BuildingPurchases />, fakeAuth({ user: anaAsManager }));
 
     const card = await findCard("Osvaldo S. e Maria F.");
 
-    await waitFor(() => expect(consoleError).toHaveBeenCalledOnce());
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(within(card).queryByRole("group")).not.toBeInTheDocument();
-    consoleError.mockRestore();
   });
 });

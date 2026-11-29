@@ -3,8 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { address } from "../test/address";
 import { couve, feijao, renderCatalog, requested } from "../test/catalog";
 import { pageOf } from "../test/farmers";
-import { anaAsManager, fakeAuth, renderWithAuth, stubSilentApi } from "../test/helpers";
-import { Dashboard } from "./Dashboard";
 
 async function searchFor(term: string) {
   const box = screen.getByRole("searchbox", { name: "Buscar produto" });
@@ -13,24 +11,11 @@ async function searchFor(term: string) {
 }
 
 describe("Catalog, searching products", () => {
-  it("shows the slogan, the building and the count of products", async () => {
+  it("shows the title and the count of products", async () => {
     renderCatalog("/", pageOf([feijao, couve]));
 
-    expect(screen.getByText("Conectando residências à agricultura familiar")).toBeVisible();
-    expect(screen.getByText(/Comprando para/)).toHaveTextContent(
-      "Comprando para Cond. Village Vila Verde",
-    );
     expect(await screen.findByText("2 produtos")).toBeVisible();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Produtos disponíveis");
-  });
-
-  it("names the building of the manager", () => {
-    stubSilentApi();
-    renderWithAuth(<Dashboard />, fakeAuth({ user: anaAsManager }));
-
-    expect(screen.getByText(/Comprando para/)).toHaveTextContent(
-      "Comprando para Cond. Village Vila Verde",
-    );
   });
 
   it("searches by the typed term and keeps it in the address", async () => {

@@ -53,7 +53,7 @@ describe("product unit on the product page and rows", () => {
     const kale = { ...laranja, unit: "maco" as const, quantity: 3, price: "2.50" };
     renderWithAuth(
       <ul>
-        <ProductRow product={kale} />
+        <ProductRow product={kale} details />
       </ul>,
       fakeAuth({ user: anaAsManager }),
     );

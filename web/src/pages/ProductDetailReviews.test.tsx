@@ -44,7 +44,7 @@ async function findSection(): Promise<HTMLElement> {
 }
 
 describe("ProductDetail, farmer reviews", () => {
-  it("shows the three most recent written reviews under the seller", async () => {
+  it("shows the three most recent written reviews in their own section", async () => {
     renderReviews(reviews);
 
     const section = await findSection();
@@ -55,8 +55,7 @@ describe("ProductDetail, farmer reviews", () => {
     expect(items[1]).toHaveTextContent("Atrasou um pouco, mas avisou");
     expect(items[2]).toHaveTextContent("Mandioca fresquinha");
     expect(section).not.toHaveTextContent("Veio pouca");
-    const seller = screen.getByText("Vendido por").parentElement!.parentElement!;
-    expect(seller).toContainElement(section);
+    expect(section).not.toHaveTextContent("Vendido por");
   });
 
   it("shows only the stars, the date and the comment of each review", async () => {
@@ -99,11 +98,13 @@ describe("ProductDetail, farmer reviews", () => {
     expect(within(section).queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("leaves the list out when no review has a comment", async () => {
+  it("says there are no comments when no review has one", async () => {
     renderReviews([review(20, 5, ""), review(18, 3, "  ")]);
 
     expect(await screen.findByText("(2 avaliações)")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: HEADING })).not.toBeInTheDocument();
+    const section = await findSection();
+    expect(section).toHaveTextContent("Ainda não há comentários sobre este agricultor.");
+    expect(within(section).queryByRole("listitem")).not.toBeInTheDocument();
   });
 
   it("says when the reviews could not load", async () => {

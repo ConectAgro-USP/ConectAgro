@@ -5,17 +5,25 @@ import {
   type CatalogFilters,
   type CatalogProduct,
 } from "../api/products";
+import { useAuth, type AuthContextValue } from "../auth/AuthContext";
 import { SecondaryButton } from "../components/Button";
 import { FormError } from "../components/FormError";
+import { ProductSearch } from "../components/ProductSearch";
 import { ShowMore } from "../components/ShowMore";
 import { ProductRow } from "../components/farmers/ProductRow";
 import { formatCount } from "../format";
 import { useInterestLookup } from "../hooks/useInterestLookup";
 import { usePages } from "../hooks/usePages";
-import { CatalogBand } from "./catalog/CatalogBand";
 import { CatalogControls } from "./catalog/CatalogControls";
 import { catalogFiltersOf, clearFilters, hasFilters } from "./catalog/catalogParams";
 import { FilterChips } from "./catalog/FilterChips";
+
+// só compra para o prédio quem tem o vínculo aprovado ou é o síndico
+function buildingOf({ user, profileType, linkStatus }: AuthContextValue): string | null {
+  if (profileType === "apartment") return user?.apartment?.building_name ?? null;
+  if (linkStatus !== "APROVADO") return null;
+  return user?.buyer?.apartment?.building_name ?? null;
+}
 
 function sellerOf(product: CatalogProduct): string {
   const names = [product.farmer_short_name, product.farmer_farm_name].filter(Boolean);
@@ -45,7 +53,9 @@ export function Catalog() {
   const search = catalogQueryOf(filters).toString();
   const products = usePages(loadCatalogPage, search, { keyOf: (product) => product.public_id });
   const interests = useInterestLookup();
-  // voltar ou buscar no cabeçalho troca o endereço, e a lista segue
+  const auth = useAuth();
+  const building = buildingOf(auth);
+  // voltar ou buscar troca o endereço, e a lista segue
   if (products.search !== search) {
     products.changeSearch(search);
   }
@@ -59,8 +69,7 @@ export function Catalog() {
 
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
-      <CatalogBand />
-      <section className="mx-auto max-w-5xl px-4 pt-6 sm:px-6 sm:pt-8">
+      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 className="text-3xl font-extrabold wrap-anywhere sm:text-4xl">
             {filters.q ? `Resultados para “${filters.q}”` : "Produtos disponíveis"}
@@ -71,46 +80,60 @@ export function Catalog() {
             </p>
           )}
         </div>
-        <div className="pt-5">
-          <CatalogControls filters={filters} onChange={changeFilters} />
-        </div>
-        <FilterChips filters={filters} onChange={changeFilters} />
-        {products.items.length > 0 && (
-          <ul className="mt-6 space-y-4">
-            {products.items.map((product) => (
-              <ProductRow
-                key={product.public_id}
-                product={product}
-                interest={interests.get(product.public_id)}
-                seller={sellerOf(product)}
-                rating={{
-                  average: product.farmer_average_rating,
-                  count: product.farmer_reviews_count,
-                }}
-              />
-            ))}
-          </ul>
+        {building && (
+          <p title={building} className="mt-1 truncate text-lg text-stone-700">
+            Comprando para <span className="font-bold">{building}</span>
+          </p>
         )}
-        {empty && !filtered && <p className="mt-6 text-lg">Nenhum produto disponível agora.</p>}
-        {empty && filtered && (
-          <div className="flex flex-col items-center gap-6 pt-12 text-center text-xl">
-            <p className="max-w-xl wrap-anywhere">{emptyMessage(filters)}</p>
-            <SecondaryButton onClick={() => changeFilters(clearFilters(filters))}>
-              Limpar filtros
-            </SecondaryButton>
+        <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+          <aside
+            aria-label="Busca e filtros"
+            className="flex flex-col gap-4 pt-5 lg:sticky lg:top-4 lg:pt-6"
+          >
+            {/* o visitante busca no cabeçalho a partir de 1024 px */}
+            <ProductSearch className={auth.user ? "" : "lg:hidden"} />
+            <CatalogControls filters={filters} onChange={changeFilters} />
+          </aside>
+          <div className="min-w-0">
+            <FilterChips filters={filters} onChange={changeFilters} />
+            {products.items.length > 0 && (
+              <ul className="mt-6 space-y-4">
+                {products.items.map((product) => (
+                  <ProductRow
+                    key={product.public_id}
+                    product={product}
+                    interest={interests.get(product.public_id)}
+                    seller={sellerOf(product)}
+                    rating={{
+                      average: product.farmer_average_rating,
+                      count: product.farmer_reviews_count,
+                    }}
+                  />
+                ))}
+              </ul>
+            )}
+            {empty && !filtered && <p className="mt-6 text-lg">Nenhum produto disponível agora.</p>}
+            {empty && filtered && (
+              <div className="flex flex-col items-center gap-6 pt-12 text-center text-xl">
+                <p className="max-w-xl wrap-anywhere">{emptyMessage(filters)}</p>
+                <SecondaryButton onClick={() => changeFilters(clearFilters(filters))}>
+                  Limpar filtros
+                </SecondaryButton>
+              </div>
+            )}
+            <div className="flex flex-col items-center gap-3 pt-6">
+              <output className="text-stone-600">
+                {products.loading ? "Carregando os produtos..." : ""}
+              </output>
+              <FormError message={products.error} />
+              {products.error && (
+                <SecondaryButton onClick={products.retry}>Tentar de novo</SecondaryButton>
+              )}
+              <ShowMore list={products} label="Mostrar mais produtos" />
+            </div>
           </div>
-        )}
-        <div className="flex flex-col items-center gap-3 pt-6">
-          <output className="text-stone-600">
-            {products.loading ? "Carregando os produtos..." : ""}
-          </output>
-          <FormError message={products.error} />
-          {products.error && (
-            <SecondaryButton onClick={products.retry}>Tentar de novo</SecondaryButton>
-          )}
-          <ShowMore list={products} label="Mostrar mais produtos" />
         </div>
-      </section>
+      </div>
     </main>
   );
 }

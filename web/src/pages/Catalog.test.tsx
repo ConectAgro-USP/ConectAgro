@@ -56,16 +56,15 @@ async function findRow(name: string): Promise<HTMLElement> {
 }
 
 describe("Dashboard, catalog of the resident and the manager", () => {
-  it("opens with the slogan and lists the products on sale", async () => {
+  it("opens with the title and lists the products on sale", async () => {
     const fetchMock = renderHome(resident, pageOf([mandioca, laranja]));
 
-    expect(screen.getByText("Conectando residências à agricultura familiar")).toBeVisible();
     expect(screen.getByRole("heading", { level: 1, name: "Produtos disponíveis" })).toBeVisible();
     const row = await findRow("Mandioca");
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/products?page=1", expect.anything());
     expect(within(row).getByRole("link")).toHaveAttribute("href", "/produtos/produto-1");
     expect(row).toHaveTextContent("Vendido por João S., Sítio Borba");
-    expect(row).toHaveTextContent("30 kg disponíveis · Vence 10/12/2099");
+    expect(row).not.toHaveTextContent("30 kg disponíveis");
     expect(row).toHaveTextContent("R$ 7,00 por quilo");
     expect(row.querySelector("img")).toHaveAttribute("src", mandioca.picture_url);
   });

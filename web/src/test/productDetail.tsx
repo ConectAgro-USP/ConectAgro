@@ -3,7 +3,14 @@ import type { Interest } from "../api/interests";
 import type { ProductDetail as ProductDetailType } from "../api/products";
 import { ProductDetail } from "../pages/ProductDetail";
 import type { ReceivedReview } from "../api/reviews";
-import { anaAsBuyer, fakeAuth, jsonResponse, pageBody, renderWithAuth } from "./helpers";
+import {
+  anaAsBuyer,
+  fakeAuth,
+  jsonResponse,
+  pageBody,
+  pageResponse,
+  renderWithAuth,
+} from "./helpers";
 import { answerMyInterests } from "./interests";
 
 export const sampleProduct: ProductDetailType = {
@@ -44,12 +51,23 @@ export function pageLoad(product = sampleProduct, reviews: unknown = emptyReview
   return [jsonResponse(product), jsonResponse(managerContact), jsonResponse(reviews)];
 }
 
+// as entregas avaliáveis respondem pela url, e as outras seguem na ordem
+function answerNoReviewables() {
+  const others = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+    String(input).startsWith("/api/purchases/reviewable")
+      ? Promise.resolve(pageResponse([]))
+      : others(input, init),
+  );
+}
+
 export function renderDetail(
   auth = fakeAuth({ user: anaAsBuyer("APROVADO") }),
   url = "/produtos/prod-123",
   ...interests: (Interest[] | Response)[]
 ) {
   const listed = answerMyInterests(...interests);
+  answerNoReviewables();
   const view = renderWithAuth(
     <Routes>
       <Route path="/produtos/:publicId" element={<ProductDetail />} />

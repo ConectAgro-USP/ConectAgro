@@ -1,22 +1,31 @@
 import { useState } from "react";
 
 const BASE_CLASSES =
-  "flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full " +
-  "bg-stone-800 text-xl text-white uppercase";
+  "flex shrink-0 items-center justify-center overflow-hidden rounded-full " +
+  "bg-stone-800 text-white uppercase";
+const SIZE_CLASSES = { sm: "size-8 text-sm", md: "size-14 text-xl" };
 // o anel separa os avatares que ficam um sobre o outro
-const RING_CLASSES = "ring-4 ring-white sm:size-16";
+const RING_CLASSES = { sm: "ring-2 ring-white", md: "ring-4 ring-white sm:size-16" };
 
 interface AvatarProps {
   name: string;
   plain?: boolean;
   url?: string | null;
+  size?: "sm" | "md";
   className?: string;
 }
 
-export function Avatar({ name, plain = false, url = null, className = "" }: Readonly<AvatarProps>) {
+export function Avatar({
+  name,
+  plain = false,
+  url = null,
+  size = "md",
+  className = "",
+}: Readonly<AvatarProps>) {
   // guarda a url que falhou, para uma foto nova ser tentada
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const classes = [BASE_CLASSES, plain ? "" : RING_CLASSES, className].filter(Boolean).join(" ");
+  const ring = plain ? "" : RING_CLASSES[size];
+  const classes = [BASE_CLASSES, SIZE_CLASSES[size], ring, className].filter(Boolean).join(" ");
 
   return (
     <span aria-hidden="true" className={classes}>

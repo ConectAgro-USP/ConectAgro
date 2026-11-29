@@ -31,8 +31,8 @@ describe("product page for a visitor", () => {
     expect(screen.getByText(/Mandioca orgânica plantada no sítio/)).toBeVisible();
     expect(screen.getByText("João Vikator")).toBeVisible();
     expect(await screen.findByText("Entregou no dia combinado")).toBeVisible();
-    const seller = screen.getByText("Vendido por").parentElement!.parentElement!;
-    expect(seller).toHaveTextContent("4,5 de 5 (2 avaliações)");
+    const general = screen.getByRole("region", { name: "Mandioca Natural" });
+    expect(general).toHaveTextContent("4,5 de 5 (2 avaliações)");
     expect(closedCalls(fetchMock)).toEqual([]);
   });
 

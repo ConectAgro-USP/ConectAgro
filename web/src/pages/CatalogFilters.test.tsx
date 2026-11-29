@@ -97,15 +97,13 @@ describe("Catalog, sorting and filtering", () => {
     expect(screen.getAllByRole("button", { name: "Limpar filtros" })).toHaveLength(2);
   });
 
-  it("hides the filters of the phone behind one button", async () => {
+  it("closes the filters of the narrow screen after applying", async () => {
     renderCatalog("/?min_quantity=5", pageOf([couve]));
     const button = screen.getByRole("button", { name: "Filtros (1)" });
-    const panel = screen.getByRole("form", { name: "Filtros" });
-    expect(panel).toHaveClass("hidden", "sm:flex");
+    expect(button).toHaveAttribute("aria-expanded", "false");
 
     await userEvent.click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
-    expect(panel).not.toHaveClass("hidden");
     await userEvent.click(screen.getByRole("button", { name: "Aplicar filtros" }));
 
     expect(button).toHaveAttribute("aria-expanded", "false");

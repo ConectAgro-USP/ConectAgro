@@ -61,8 +61,8 @@ describe("ProductDetail", () => {
 
     renderDetail();
 
-    const seller = (await screen.findByText("Vendido por")).parentElement!.parentElement!;
-    await waitFor(() => expect(seller).toHaveTextContent("4,5 de 5 (2 avaliações)"));
+    const general = await screen.findByRole("region", { name: "Mandioca Natural" });
+    await waitFor(() => expect(general).toHaveTextContent("4,5 de 5 (2 avaliações)"));
     const reviewsUrl = "/api/farmers/farmer-1/reviews?page=1&with_comment=true";
     expect(fetchMock.mock.calls[2][0]).toBe(reviewsUrl);
   });

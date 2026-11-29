@@ -126,7 +126,7 @@ function PurchaseCard({
 
 export function BuildingPurchases() {
   const history = useHistory(listBuildingPurchases);
-  const reviewables = useReviewables();
+  const { reviewables } = useReviewables();
 
   return (
     <HistoryLayout
