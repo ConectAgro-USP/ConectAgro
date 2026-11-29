@@ -13,7 +13,9 @@ export function useResidents() {
   const status = pages.search;
   // ao trocar de situação a lista antiga some, ao recarregar a mesma ela fica na tela
   const residents = pages.lastPage === undefined ? null : pages.items;
-  const [count, adjustCount] = useTracked(pages.received, pages.lastPage?.total);
+  const total = pages.lastPage?.total;
+  // a contagem é da situação buscada, e a de outra não passa para esta
+  const [count, adjustCount] = useTracked(pages.received, total, pages.loading, status);
 
   // quem recebe a resposta fica na lista, para os outros não mudarem de lugar
   function markAnswered(answered: Resident, linkStatus: LinkStatus) {

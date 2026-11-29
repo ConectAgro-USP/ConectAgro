@@ -1,8 +1,8 @@
-import { screen } from "@testing-library/react";
+import { waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { Interest } from "../api/interests";
-import { openCostInCents } from "../interestState";
-import { MyInterests } from "../pages/MyInterests";
-import { anaAsBuyer, fakeAuth, jsonResponse, pageBody, renderWithAuth, stubFetch } from "./helpers";
+import { noContent } from "./fakeApi";
+import { findCard, jsonResponse, pageBody } from "./helpers";
 
 export const mandioca: Interest = {
   public_id: "interesse-1",
@@ -24,15 +24,6 @@ export const mandioca: Interest = {
     farmer: { public_id: "agricultor-1", short_name: "João S.", farm_name: "Sítio Borba" },
   },
 };
-export const laranja: Interest = {
-  ...mandioca,
-  public_id: "interesse-2",
-  product_public_id: "produto-2",
-  product_name: "Laranja",
-  product_status: "Indisponível",
-  quantity: 3,
-};
-// um terceiro interesse aberto, igual à mandioca
 export const abobora: Interest = {
   ...mandioca,
   public_id: "interesse-3",
@@ -40,50 +31,59 @@ export const abobora: Interest = {
   product_name: "Abóbora",
 };
 
-export function total(): HTMLElement {
-  return screen.getByText("Total estimado").parentElement!.parentElement!;
+const TOTAL_TEXT = String.raw`Total estimado\s*Soma dos interesses abertos em produtos à venda\.`;
+const FINAL_TEXT = String.raw`\s*O valor final sai na compra do prédio\.\s*`;
+
+// o valor que a página mostra logo depois da explicação do total
+export function expectTotal(money: string) {
+  const amount = money.replace("R$ ", String.raw`R\$\s`);
+  expect(document.body).toHaveTextContent(new RegExp(TOTAL_TEXT + FINAL_TEXT + amount));
 }
 
-// a página da API, com o total que ela soma dos interesses abertos
-export function interestsPage(interests: Interest[], extra: object = {}) {
-  const cents = interests.reduce((sum, interest) => sum + openCostInCents(interest), 0);
-  return pageBody(interests, { estimated_total: (cents / 100).toFixed(2), ...extra });
+// a soma da API, aberto e à venda, feita aqui e não pela função da página
+function apiTotal(interests: Interest[]): string {
+  let cents = 0;
+  for (const { purchase, product, product_status, quantity } of interests) {
+    if (purchase === null && product !== null && product_status === "Disponível") {
+      cents += Math.round(Number(product.price) * 100) * quantity;
+    }
+  }
+  return (cents / 100).toFixed(2);
+}
+
+function interestsPage(interests: Interest[], extra: object = {}) {
+  return pageBody(interests, { estimated_total: apiTotal(interests), ...extra });
 }
 
 export function interestsResponse(interests: Interest[], extra: object = {}): Response {
   return jsonResponse(interestsPage(interests, extra));
 }
 
-type InterestsAnswer = Interest[] | Response;
-
-// a consulta por produto recebe só o interesse dele, como na API
-function answerFor(answer: InterestsAnswer, url: string): Response {
-  if (answer instanceof Response) return answer.clone();
-  const product = new URL(url, "http://localhost").searchParams.get("product_public_id");
-  const found = answer.filter((interest) => !product || interest.product_public_id === product);
-  return interestsResponse(found);
+export function interestIn(name: string, id: number): Interest {
+  const ids = { public_id: `interesse-${id}`, product_public_id: `produto-${id}` };
+  return { ...mandioca, ...ids, product_name: name };
 }
 
-// a lista do morador sai à parte, e as outras respostas seguem na mesma ordem
-export function answerMyInterests(...answers: InterestsAnswer[]) {
-  const others = globalThis.fetch;
-  const queue: InterestsAnswer[] = answers.length > 0 ? answers : [[]];
-  const listed = vi.fn(async (url: string) => {
-    const answer = queue.length > 1 ? queue.shift()! : queue[0];
-    return answerFor(answer, url);
-  });
-  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
-    String(input).startsWith("/api/interests/me") ? listed(String(input)) : others(input, init),
-  );
-  return listed;
+export function pageOfAll(page: number, all: Interest[], extra: object = {}): Response {
+  const pages = { page, page_size: 2, total: all.length, total_pages: Math.ceil(all.length / 2) };
+  const items = all.slice((page - 1) * 2, page * 2);
+  return jsonResponse({ ...interestsPage(all, { ...pages, ...extra }), items });
 }
 
-export function renderInterests(...responses: Response[]) {
-  const fetchMock = stubFetch(...responses);
-  renderWithAuth(<MyInterests />, fakeAuth({ user: anaAsBuyer("APROVADO") }));
-  return fetchMock;
+export function removalsOf(...interests: Interest[]): Record<string, Response> {
+  const route = (interest: Interest) => `DELETE /api/interests/${interest.public_id}`;
+  return Object.fromEntries(interests.map((interest) => [route(interest), noContent()]));
 }
 
-export async function findCard(name: string): Promise<HTMLElement> {
-  return (await screen.findByRole("heading", { name })).closest("li")!;
+export async function removeCard(name: string) {
+  const card = await findCard(name);
+  await userEvent.click(within(card).getByRole("button", { name: "Remover" }));
+  await userEvent.click(within(card).getByRole("button", { name: "Remover" }));
+  await waitFor(() => expect(card).not.toBeInTheDocument());
+}
+
+export async function typeQuantity(card: HTMLElement, value: string) {
+  const field = within(card).getByLabelText("Quantidade (kg)");
+  await userEvent.clear(field);
+  await userEvent.type(field, value);
 }

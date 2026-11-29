@@ -1,8 +1,4 @@
-import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import type { Resident } from "../api/residents";
-import { Residents } from "../pages/Residents";
-import { anaAsManager, fakeAuth, renderWithAuth, stubFetch } from "./helpers";
 
 export const tita: Resident = {
   public_id: "morador-1",
@@ -33,33 +29,16 @@ export const caio: Resident = {
   user: { name: "Caio Nogueira", email: null },
 };
 
-export const davi: Resident = {
-  ...caio,
+// os pedidos que sobem para a primeira página depois de uma resposta
+export const dora: Resident = {
+  ...bia,
   public_id: "morador-4",
-  link_status: "RECUSADO",
-  user: { name: "Davi Rocha", email: null },
+  unit: "33",
+  user: { name: "Dora Prado", email: "dora@example.com" },
 };
-
-// o erro simula a rede fora do ar, e a promessa deixa a resposta para depois
-export function renderResidents(...answers: (Response | Error | Promise<Response>)[]) {
-  const fetchMock = stubFetch();
-  for (const answer of answers) {
-    if (answer instanceof Error) {
-      fetchMock.mockRejectedValueOnce(answer);
-    } else {
-      fetchMock.mockReturnValueOnce(Promise.resolve(answer));
-    }
-  }
-  const auth = fakeAuth({ user: anaAsManager });
-  renderWithAuth(<Residents />, auth);
-  return { fetchMock, auth };
-}
-
-export async function findCard(name: string): Promise<HTMLElement> {
-  const title = await screen.findByRole("heading", { name });
-  return title.closest("li")!;
-}
-
-export function press(card: HTMLElement, button: string) {
-  return userEvent.click(within(card).getByRole("button", { name: button }));
-}
+export const edu: Resident = {
+  ...bia,
+  public_id: "morador-5",
+  unit: "51",
+  user: { name: "Edu Ramos", email: "edu@example.com" },
+};

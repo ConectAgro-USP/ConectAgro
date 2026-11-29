@@ -29,7 +29,8 @@ function keyOf(product: MyProduct): string {
 export function useProducts() {
   const guard = useWriteGuard();
   const pages = usePages(loadMyProducts, "all" as ProductTab, { keyOf });
-  const [counts, adjustCounts] = useTracked(pages.received, pages.lastPage?.counts);
+  const latest = pages.lastPage?.counts;
+  const [counts, adjustCounts] = useTracked(pages.received, latest, pages.loading);
 
   function track(before: MyProduct | null, after: MyProduct | null) {
     adjustCounts((current) => recount(current, before, after));

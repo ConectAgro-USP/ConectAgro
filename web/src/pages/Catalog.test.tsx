@@ -1,139 +1,109 @@
-import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import type { CatalogProduct } from "../api/products";
-import { pageOf } from "../test/farmers";
-import {
-  anaAsBuyer,
-  anaAsFarmer,
-  anaAsManager,
-  fakeAuth,
-  jsonResponse,
-  renderWithAuth,
-  stubFetch,
-} from "../test/helpers";
-import { answerMyInterests } from "../test/interests";
-import { Dashboard } from "./Dashboard";
+import { screen, waitFor, within } from "@testing-library/react";
+import { couve, feijao } from "../test/catalog";
+import { fakeApi, type FakeApi, type Reply } from "../test/fakeApi";
+import { anaAsBuyer, pageOf } from "../test/helpers";
+import { interestsResponse, mandioca } from "../test/interests";
+import { renderPage } from "../test/render";
+import { Catalog } from "./Catalog";
 
-const mandioca: CatalogProduct = {
-  public_id: "produto-1",
-  name: "Mandioca",
-  description: "Colhida nesta semana",
-  picture_url: "https://example.com/mandioca.jpg",
-  quantity: 30,
-  price: "7.00",
-  unit: "kg",
-  expiration_date: "2099-12-10",
-  farmer_public_id: "agricultor-1",
-  created_at: "2026-11-20T12:00:00Z",
-  farmer_short_name: "João S.",
-  farmer_farm_name: "Sítio Borba",
-  farmer_average_rating: 4.5,
-  farmer_reviews_count: 2,
-};
-const laranja: CatalogProduct = {
-  ...mandioca,
-  public_id: "produto-2",
-  name: "Laranja",
-  description: null,
-  picture_url: null,
-  farmer_public_id: "agricultor-2",
-  farmer_short_name: "Maria F.",
-  farmer_farm_name: null,
-  farmer_average_rating: null,
-  farmer_reviews_count: 0,
-};
-const resident = anaAsBuyer("APROVADO");
+const PRODUCTS = "GET /api/products";
+const MY_INTERESTS = "GET /api/interests/me";
+const SORTS = ["Mais relevantes", "Menor preço", "Validade mais longa", "Melhor avaliados"];
+const FOLLOWS = Node.DOCUMENT_POSITION_FOLLOWING;
 
-function renderHome(user = resident, ...responses: Response[]) {
-  const fetchMock = stubFetch(...responses);
-  answerMyInterests();
-  renderWithAuth(<Dashboard />, fakeAuth({ user }));
-  return fetchMock;
+// o morador já escolheu o feijão, que ganha a marca na lista
+function renderAsResident(products: Reply, url = "/") {
+  const api = fakeApi({ [PRODUCTS]: products, [MY_INTERESTS]: interestsResponse([mandioca]) });
+  return { api, ...renderPage(<Catalog />, { profile: anaAsBuyer("APROVADO"), url }) };
 }
 
-async function findRow(name: string): Promise<HTMLElement> {
-  return (await screen.findByRole("link", { name })).closest("li")!;
+function asked(api: FakeApi, name: string): (string | null)[] {
+  return api.to(PRODUCTS).map((sent) => sent.query.get(name));
 }
 
-describe("Dashboard, catalog of the resident and the manager", () => {
-  it("opens with the slogan and lists the products on sale", async () => {
-    const fetchMock = renderHome(resident, pageOf([mandioca, laranja]));
-
-    expect(screen.getByText("Conectando residências à agricultura familiar")).toBeVisible();
-    expect(screen.getByRole("heading", { level: 1, name: "Produtos disponíveis" })).toBeVisible();
-    const row = await findRow("Mandioca");
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/products?page=1", expect.anything());
-    expect(within(row).getByRole("link")).toHaveAttribute("href", "/produtos/produto-1");
-    expect(row).toHaveTextContent("Vendido por João S., Sítio Borba");
-    expect(row).toHaveTextContent("30 kg disponíveis · Vence 10/12/2099");
-    expect(row).toHaveTextContent("R$ 7,00 por quilo");
-    expect(row.querySelector("img")).toHaveAttribute("src", mandioca.picture_url);
-  });
-
-  it("shows how each farmer was rated", async () => {
-    renderHome(resident, pageOf([mandioca, laranja]));
-
-    expect(await findRow("Mandioca")).toHaveTextContent("4,5 de 5 (2 avaliações)");
-    expect(await findRow("Laranja")).toHaveTextContent("Ainda sem avaliações");
-  });
-
-  it("names the seller with what the farmer filled in", async () => {
-    const nameless = { ...laranja, public_id: "produto-3", name: "Alface", farmer_short_name: "" };
-    const farmOnly = {
-      ...nameless,
-      public_id: "produto-4",
-      name: "Couve",
-      farmer_farm_name: "Sítio Rosa",
-    };
-    renderHome(resident, pageOf([laranja, nameless, farmOnly]));
-
-    expect(within(await findRow("Laranja")).getByText("Maria F.")).toBeVisible();
-    expect(within(await findRow("Alface")).getByText("Agricultor")).toBeVisible();
-    expect(within(await findRow("Couve")).getByText("Sítio Rosa")).toBeVisible();
-  });
-
-  it("shows the same catalog to the manager", async () => {
-    renderHome(anaAsManager, pageOf([mandioca]));
-
-    expect(await findRow("Mandioca")).toBeVisible();
-  });
-
-  it("keeps the farmer's home without the catalog", () => {
-    const fetchMock = renderHome(anaAsFarmer);
-
-    expect(screen.getByRole("heading", { level: 1, name: "Início" })).toBeInTheDocument();
-    expect(screen.queryByText("Produtos disponíveis")).not.toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalledWith(
-      expect.stringMatching(/^\/api\/products\?/),
-      expect.anything(),
+describe("Catalog", () => {
+  it("searches the catalog", async () => {
+    const { api, user } = renderAsResident((sent) =>
+      pageOf(sent.query.get("q") === "feijão" ? [feijao] : [feijao, couve]),
     );
+    await screen.findByRole("link", { name: "Couve" });
+    const addToCart = screen.queryByRole("button", { name: /^Adicionar .* ao carrinho$/ });
+    expect(addToCart).not.toBeInTheDocument();
+
+    await user.type(screen.getByRole("searchbox", { name: "Buscar produto" }), "feijão");
+    await user.click(screen.getByRole("button", { name: "Buscar" }));
+
+    expect(await screen.findByText("1 produto")).toBeVisible();
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(title).toHaveTextContent("Resultados para “feijão”");
+    expect(asked(api, "q")).toEqual([null, "feijão"]);
+    expect(screen.queryByRole("link", { name: "Couve" })).not.toBeInTheDocument();
+    expect(await screen.findByText("No seu interesse: 5 kg")).toBeVisible();
   });
 
-  it("shows more products when asked", async () => {
-    const fetchMock = renderHome(resident, pageOf([mandioca], 1, 2), pageOf([laranja], 2, 2));
-    await findRow("Mandioca");
+  it("applies and removes a filter", async () => {
+    const { api, user } = renderAsResident((sent) => {
+      const filtered = sent.query.has("min_quantity") || sent.query.has("expiration_from");
+      return pageOf(filtered ? [] : [feijao, couve]);
+    });
+    await screen.findByRole("link", { name: "Couve" });
 
-    await userEvent.click(screen.getByRole("button", { name: "Mostrar mais produtos" }));
+    await user.type(screen.getByLabelText("Quantidade mínima"), "2147483647");
+    await user.click(screen.getByRole("button", { name: "Aplicar filtros" }));
 
-    expect(await findRow("Laranja")).toBeVisible();
-    expect(fetchMock.mock.calls[1][0]).toBe("/api/products?page=2");
-    expect(screen.queryByRole("button", { name: "Mostrar mais produtos" })).not.toBeInTheDocument();
+    const none = "Nenhum produto encontrado com esses filtros.";
+    expect(await screen.findByText(none)).toBeVisible();
+    const day = "2100-01-01";
+    await user.type(screen.getByLabelText("Vence depois de"), day);
+    await user.click(screen.getByRole("button", { name: "Aplicar filtros" }));
+    await user.click(screen.getByRole("button", { name: "Remover Quantidade mínima: 2147483647" }));
+    await waitFor(() => expect(api.to(PRODUCTS)).toHaveLength(4));
+    expect(await screen.findByText(none)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Remover Vence depois de 01/01/2100" }));
+    expect(await screen.findByRole("link", { name: "Couve" })).toBeVisible();
+    expect(asked(api, "min_quantity")).toEqual([null, "2147483647", "2147483647", null, null]);
+    expect(asked(api, "expiration_from")).toEqual([null, null, day, day, null]);
   });
 
-  it("says when nothing is on sale", async () => {
-    renderHome(resident, pageOf([]));
+  it("shows more products", async () => {
+    const { api, user } = renderAsResident((sent) =>
+      sent.query.get("page") === "2" ? pageOf([couve], 2, 2) : pageOf([feijao], 1, 2),
+    );
+    await screen.findByRole("link", { name: "Feijão carioca" });
+
+    await user.click(screen.getByRole("button", { name: "Mostrar mais produtos" }));
+
+    expect(await screen.findByRole("link", { name: "Couve" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Feijão carioca" })).toBeVisible();
+    expect(asked(api, "page")).toEqual(["1", "2"]);
+    const more = screen.queryByRole("button", { name: "Mostrar mais produtos" });
+    expect(more).not.toBeInTheDocument();
+  });
+
+  it("fixes an address edited by hand", async () => {
+    const term = "a".repeat(200);
+    const search = `q=${encodeURIComponent(`  ${term}${term}`)}&sort=banana`;
+    const url = `/?${search}&min_quantity=1.5&expiration_from=2026-02-30`;
+    const { api, user } = renderAsResident(pageOf([]), url);
+
+    const found =
+      `Nenhum produto encontrado para “${term}”. ` + "Confira a escrita ou busque outra palavra.";
+    expect(await screen.findByText(found)).toBeVisible();
+    expect(Object.fromEntries(api.to(PRODUCTS)[0].query)).toEqual({ q: term, page: "1" });
+    const sort = screen.getByLabelText("Ordenar por");
+    const labels = within(sort).getAllByRole("option").map((option) => option.textContent);
+    expect(labels).toEqual(SORTS);
+
+    await user.selectOptions(sort, "Menor preço");
+    await waitFor(() => expect(api.to(PRODUCTS)).toHaveLength(2));
+    const message = screen.getByText(found);
+    const clear = screen.getAllByRole("button", { name: "Limpar filtros" });
+    // o botão que vem depois da mensagem, e não o da barra de filtros
+    const after = (button: HTMLElement) => message.compareDocumentPosition(button) === FOLLOWS;
+    await user.click(clear.find(after)!);
 
     expect(await screen.findByText("Nenhum produto disponível agora.")).toBeVisible();
-    expect(screen.queryByRole("list")).not.toBeInTheDocument();
-  });
-
-  it("shows the error and tries again", async () => {
-    renderHome(resident, jsonResponse({}, 500), pageOf([mandioca]));
-
-    expect(await screen.findByRole("alert")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
-
-    expect(await findRow("Mandioca")).toBeVisible();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(asked(api, "sort")).toEqual([null, "lowest_price", "lowest_price"]);
+    expect(asked(api, "q")).toEqual([term, term, null]);
   });
 });

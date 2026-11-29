@@ -25,7 +25,7 @@ LOGIN_FAILURES_PER_IP = RateLimiter(max_attempts=30, window_seconds=15 * MINUTE)
 SIGNUPS_PER_IP = RateLimiter(max_attempts=50, window_seconds=HOUR)
 PROFILE_REQUESTS_PER_IP = RateLimiter(max_attempts=200, window_seconds=HOUR)
 PICTURE_UPLOADS_PER_IP = RateLimiter(max_attempts=300, window_seconds=HOUR)
-# o conftest zera estes limites antes de cada teste
+# os testes zeram estes limites, por teste ou por arquivo de jornada
 ALL_LIMITERS = (
     LOGIN_FAILURES_PER_EMAIL_AND_IP,
     LOGIN_FAILURES_PER_EMAIL,

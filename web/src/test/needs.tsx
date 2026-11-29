@@ -1,9 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router";
 import type { BuildingNeed } from "../api/interests";
-import { BuildingNeeds } from "../pages/BuildingNeeds";
-import { anaAsManager, fakeAuth, renderWithAuth, stubFetch } from "./helpers";
 import { sampleProduct } from "./productDetail";
 
 export const mandioca: BuildingNeed = {
@@ -46,18 +43,6 @@ export const soldOutAlface: BuildingNeed = {
   ...alface,
   product: { ...alface.product, quantity: 0 },
 };
-
-export function renderNeeds(...responses: Response[]) {
-  const fetchMock = stubFetch(...responses);
-  renderWithAuth(
-    <Routes>
-      <Route path="/" element={<BuildingNeeds />} />
-      <Route path="/carrinho" element={<h1>Carrinho</h1>} />
-    </Routes>,
-    fakeAuth({ user: anaAsManager }),
-  );
-  return fetchMock;
-}
 
 export async function select(...names: string[]) {
   for (const name of names) {
