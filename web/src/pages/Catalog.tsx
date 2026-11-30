@@ -8,6 +8,7 @@ import {
 import { useAuth, type AuthContextValue } from "../auth/AuthContext";
 import { buysForBuilding } from "../auth/buyerAccess";
 import { SecondaryButton } from "../components/Button";
+import { FILTER_COLUMN, FILTER_LAYOUT } from "../components/filterColumn";
 import { FormError } from "../components/FormError";
 import { PAGE_TITLE_CLASSES } from "../components/PageTitle";
 import { ProductSearch } from "../components/ProductSearch";
@@ -86,14 +87,8 @@ export function Catalog() {
             Comprando para <span className="font-bold">{building}</span>
           </p>
         )}
-        <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-          <aside
-            aria-label="Busca e filtros"
-            className={
-              "flex flex-col gap-4 pt-5 lg:sticky lg:top-4 lg:-mx-2 lg:max-h-[calc(100vh-2rem)] " +
-              "lg:overflow-y-auto lg:px-2 lg:pt-6 lg:pb-2"
-            }
-          >
+        <div className={FILTER_LAYOUT}>
+          <aside aria-label="Busca e filtros" className={FILTER_COLUMN}>
             {/* o visitante busca no cabeçalho a partir de 1024 px */}
             <ProductSearch className={auth.user ? "" : "lg:hidden"} />
             <CatalogControls filters={filters} onChange={changeFilters} />

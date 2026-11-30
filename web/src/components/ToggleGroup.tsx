@@ -7,6 +7,8 @@ const TOGGLE_CLASSES =
   "sm:flex-none sm:px-5 focus-visible:outline-2 focus-visible:outline-offset-2 " +
   "focus-visible:outline-lime-800 aria-pressed:border-lime-800 " +
   "disabled:cursor-not-allowed disabled:opacity-60";
+// a partir de 1024 px, uma pílula por linha, para caber numa coluna estreita
+const STACKED_CLASSES = "lg:flex-col lg:items-stretch";
 
 export interface ToggleOption<Value> {
   value: Value;
@@ -21,6 +23,7 @@ interface ToggleGroupProps<Value> {
   options: ToggleOption<Value>[];
   value: Value;
   disabled?: boolean;
+  stackFromLg?: boolean;
   className?: string;
   onChange: (value: Value) => void;
 }
@@ -32,16 +35,18 @@ export function ToggleGroup<Value>({
   options,
   value,
   disabled = false,
+  stackFromLg = false,
   className = "",
   onChange,
 }: Readonly<ToggleGroupProps<Value>>) {
   const labelId = useId();
+  const layout = stackFromLg ? STACKED_CLASSES : "";
 
   return (
     <fieldset
       aria-labelledby={hideLabel ? undefined : labelId}
       aria-label={hideLabel ? label : undefined}
-      className={`flex min-w-0 flex-wrap items-center gap-2 ${className}`}
+      className={`flex min-w-0 flex-wrap items-center gap-2 ${layout} ${className}`}
     >
       {!hideLabel && (
         <span id={labelId} className={`w-full text-lg font-bold sm:mr-2 ${labelClassName}`}>

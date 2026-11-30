@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router";
 import { DISTANCES, searchNearbyFarmers, type FarmerFilters } from "../api/farmers";
 import { SecondaryButton } from "../components/Button";
 import { FarmerCard } from "../components/farmers/FarmerCard";
+import { FILTER_COLUMN, FILTER_LAYOUT } from "../components/filterColumn";
 import { FormError } from "../components/FormError";
 import { PageTitle } from "../components/PageTitle";
 import { ShowMore } from "../components/ShowMore";
@@ -63,63 +64,69 @@ export function NearbyFarmers() {
 
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <PageTitle title="Agricultores" />
-        <div className="space-y-4 border-b border-stone-300 py-8">
-          <FarmerFilterFields filters={filters} onChange={changeFilters} />
-          {/* a BrasilAPI dá o centro da cidade para muitos CEPs, então a conta é aproximada */}
-          <p className="text-stone-600">
-            Distância em linha reta entre o centro da sua cidade e o centro da cidade do agricultor, aproximada.
-          </p>
-        </div>
-        {total > 0 && <p className="pt-8 text-lg text-stone-600">{totalText(total, filters)}</p>}
-        {farmers.items.length > 0 && (
-          <ul className="space-y-4 pt-4">
-            {farmers.items.map((farmer) => (
-              <FarmerCard key={farmer.public_id} farmer={farmer} interests={interests} />
-            ))}
-          </ul>
-        )}
-        {empty && (
-          <div className="flex flex-col items-center gap-6 pt-12 text-center text-xl">
-            <p>{emptyText(filters)}</p>
-            {largerDistance !== undefined && (
-              <SecondaryButton
-                onClick={() => changeFilters({ ...filters, distance: largerDistance })}
-              >
-                Procurar até {largerDistance} km
-              </SecondaryButton>
+        <div className={FILTER_LAYOUT}>
+          <aside aria-label="Filtros" className={FILTER_COLUMN}>
+            <FarmerFilterFields filters={filters} onChange={changeFilters} />
+            {/* a BrasilAPI dá só o centro da cidade para muitos CEPs */}
+            <p className="text-stone-600">
+              Distância em linha reta entre o centro da sua cidade e o centro da cidade do agricultor, aproximada.
+            </p>
+          </aside>
+          <div className="min-w-0">
+            {total > 0 && (
+              <p className="pt-6 text-lg text-stone-600">{totalText(total, filters)}</p>
             )}
-            {distance === DISTANCES.at(-1) && (
-              <SecondaryButton onClick={() => changeFilters({ ...filters, distance: null })}>
-                Procurar em qualquer distância
-              </SecondaryButton>
+            {farmers.items.length > 0 && (
+              <ul className="space-y-4 pt-4">
+                {farmers.items.map((farmer) => (
+                  <FarmerCard key={farmer.public_id} farmer={farmer} interests={interests} />
+                ))}
+              </ul>
             )}
-            {filtered && (
-              <SecondaryButton
-                onClick={() => changeFilters({ ...filters, name: "", products: [] })}
-              >
-                Limpar filtros
-              </SecondaryButton>
+            {empty && (
+              <div className="flex flex-col items-center gap-6 pt-12 text-center text-xl">
+                <p>{emptyText(filters)}</p>
+                {largerDistance !== undefined && (
+                  <SecondaryButton
+                    onClick={() => changeFilters({ ...filters, distance: largerDistance })}
+                  >
+                    Procurar até {largerDistance} km
+                  </SecondaryButton>
+                )}
+                {distance === DISTANCES.at(-1) && (
+                  <SecondaryButton onClick={() => changeFilters({ ...filters, distance: null })}>
+                    Procurar em qualquer distância
+                  </SecondaryButton>
+                )}
+                {filtered && (
+                  <SecondaryButton
+                    onClick={() => changeFilters({ ...filters, name: "", products: [] })}
+                  >
+                    Limpar filtros
+                  </SecondaryButton>
+                )}
+              </div>
             )}
+            <div className="flex flex-col items-center gap-4 pt-10">
+              <output className="text-lg text-stone-600">
+                {farmers.loading ? loadingText(filters) : ""}
+              </output>
+              <FormError message={farmers.error} />
+              {noBuildingPoint && (
+                <SecondaryButton
+                  onClick={() => changeFilters({ ...filters, distance: null, sort: "reputation" })}
+                >
+                  Ver agricultores sem a distância
+                </SecondaryButton>
+              )}
+              {farmers.error && !noBuildingPoint && (
+                <SecondaryButton onClick={farmers.retry}>Tentar de novo</SecondaryButton>
+              )}
+              <ShowMore list={farmers} label="Mostrar mais agricultores" />
+            </div>
           </div>
-        )}
-        <div className="flex flex-col items-center gap-4 pt-10">
-          <output className="text-lg text-stone-600">
-            {farmers.loading ? loadingText(filters) : ""}
-          </output>
-          <FormError message={farmers.error} />
-          {noBuildingPoint && (
-            <SecondaryButton
-              onClick={() => changeFilters({ ...filters, distance: null, sort: "reputation" })}
-            >
-              Ver agricultores sem a distância
-            </SecondaryButton>
-          )}
-          {farmers.error && !noBuildingPoint && (
-            <SecondaryButton onClick={farmers.retry}>Tentar de novo</SecondaryButton>
-          )}
-          <ShowMore list={farmers} label="Mostrar mais agricultores" />
         </div>
       </div>
     </main>
