@@ -26,7 +26,7 @@ function renderAsManager() {
 }
 
 describe("ProductDetail, manager", () => {
-  it("adds the typed quantity to the cart", async () => {
+  it("replaces the cart quantity with the typed quantity", async () => {
     storeCart([item("prod-123", 20)]);
     const { user } = renderAsManager();
     const quantity = await screen.findByLabelText("Quantidade");
@@ -34,6 +34,12 @@ describe("ProductDetail, manager", () => {
 
     await user.type(quantity, "6");
 
+    await user.click(screen.getByRole("button", { name: "Adicionar ao carrinho" }));
+    expect(screen.getByText("No carrinho: 6 kg")).toBeVisible();
+    expect(storedCart()).toEqual([item("prod-123", 6)]);
+
+    await user.clear(quantity);
+    await user.type(quantity, "26");
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("A quantidade informada excede o estoque disponível.");
     expect(screen.getByRole("button", { name: "Adicionar ao carrinho" })).toBeDisabled();
@@ -41,12 +47,10 @@ describe("ProductDetail, manager", () => {
     await user.type(quantity, "5");
     await user.click(screen.getByRole("button", { name: "Adicionar ao carrinho" }));
 
-    expect(screen.getByText("No carrinho: 25 kg")).toBeVisible();
-    expect(screen.getByText("Todo o estoque já está no carrinho.")).toBeVisible();
+    expect(screen.getByText("No carrinho: 5 kg")).toBeVisible();
     expect(screen.getByRole("link", { name: "Ver o carrinho" })).toBeVisible();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(quantity).toBeDisabled();
-    expect(storedCart()).toEqual([item("prod-123", 25)]);
+    expect(storedCart()).toEqual([item("prod-123", 5)]);
   });
 
   it("opens the farmer's WhatsApp", async () => {

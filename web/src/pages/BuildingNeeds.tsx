@@ -67,6 +67,7 @@ function NeedRow({ need, selected, onSelect }: Readonly<NeedRowProps>) {
   const { product } = need;
   const seller = sellerName(product.farmer);
   const soldOut = !inStock(need);
+  const excess = need.total_quantity - product.quantity;
   const noteId = useId();
 
   return (
@@ -102,11 +103,16 @@ function NeedRow({ need, selected, onSelect }: Readonly<NeedRowProps>) {
               Sem estoque
             </p>
           )}
+          {excess > 0 && (
+            <p className="font-bold text-red-700">
+              O interesse total excede o estoque em {formatQuantity(excess, product.unit)}.
+            </p>
+          )}
         </div>
       </label>
       <p className="border-t border-stone-200 px-4 py-3 sm:px-5">
         <Link
-          to={`/produtos/${product.public_id}`}
+          to={`/produtos/${product.public_id}?quantity=${Math.min(need.total_quantity, product.quantity)}`}
           aria-label={`Ver o produto ${product.name}`}
           className={LINK_CLASSES}
         >

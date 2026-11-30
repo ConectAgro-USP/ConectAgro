@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CheckCircleIcon, ShoppingCartIcon } from "lucide-react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import type { ProductDetail } from "../../api/products";
 import { PrimaryButton } from "../../components/Button";
 import { FormError } from "../../components/FormError";
@@ -21,21 +21,22 @@ interface CartBoxProps {
 // o síndico põe o produto no carrinho, e a compra sai de lá
 export function CartBox({ product, isAvailable, stock }: Readonly<CartBoxProps>) {
   const cart = useCart();
-  const [selectedQuantity, setSelectedQuantity] = useState(isAvailable ? "1" : "");
+  const location = useLocation();
+  const inCart = cart.quantityOf(product.public_id);
+  const requested = Number(new URLSearchParams(location.search).get("quantity"));
+  const initialQuantity = Number.isInteger(requested) && requested > 0
+    ? Math.min(requested, product.quantity)
+    : 1;
+  const [selectedQuantity, setSelectedQuantity] = useState(
+    isAvailable ? String(initialQuantity) : "",
+  );
   const [added, setAdded] = useState(false);
   const [cartError, setCartError] = useState("");
   const requestedQuantity = Number(selectedQuantity);
-  // o que já está no carrinho sai do estoque que ainda cabe
-  const inCart = cart.quantityOf(product.public_id);
-  const room = product.quantity - inCart;
-  const exceeds = requestedQuantity > room;
+  const exceeds = requestedQuantity > product.quantity;
   const canAdd = isAvailable && requestedQuantity > 0 && !exceeds && !added;
 
-  let hint = upToHint(product);
-  if (inCart > 0) {
-    const fits = `Cabem mais ${formatQuantity(room, product.unit)} no carrinho.`;
-    hint = room > 0 ? fits : "Todo o estoque já está no carrinho.";
-  }
+  const hint = upToHint(product);
 
   function handleAddToCart() {
     const item = {
@@ -44,7 +45,7 @@ export function CartBox({ product, isAvailable, stock }: Readonly<CartBoxProps>)
       unitPrice: product.price,
       unit: product.unit,
     };
-    if (cart.add(item, product.quantity)) setAdded(true);
+    if (cart.put([item]) === 0) setAdded(true);
     else setCartError(CART_FULL);
   }
 
@@ -54,9 +55,9 @@ export function CartBox({ product, isAvailable, stock }: Readonly<CartBoxProps>)
         <QuantityField
           stock={stock}
           value={selectedQuantity}
-          disabled={!isAvailable || room <= 0}
+          disabled={!isAvailable}
           hint={isAvailable ? hint : null}
-          exceeds={exceeds && room > 0}
+          exceeds={exceeds}
           onChange={(value) => {
             setSelectedQuantity(value);
             setAdded(false);
