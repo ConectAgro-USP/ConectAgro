@@ -15,6 +15,11 @@ import { Logo } from "./Logo";
 
 const LOGIN_CLASSES =
   `flex shrink-0 items-center gap-2 whitespace-nowrap ${buttonClasses("primary", "compact")}`;
+const LOGO_SIZES = {
+  regular: "text-3xl",
+  // entre 1024 e 1279 px a logo menor deixa a linha do síndico caber
+  app: "text-3xl lg:text-2xl xl:text-3xl",
+};
 
 function DestinationLink({ page }: Readonly<{ page: NavDestination }>) {
   return (
@@ -25,12 +30,9 @@ function DestinationLink({ page }: Readonly<{ page: NavDestination }>) {
   );
 }
 
-// entre 1024 e 1279 px a logo menor deixa a linha do síndico caber
-const APP_LOGO_SIZE = "text-3xl lg:text-2xl xl:text-3xl";
-
-function HomeLink({ size = "text-3xl" }: Readonly<{ size?: string }>) {
+function HomeLink({ size = "regular" }: Readonly<{ size?: keyof typeof LOGO_SIZES }>) {
   return (
-    <Link to="/" className={`shrink-0 rounded-lg ${size} ${HEADER_FOCUS_CLASSES}`}>
+    <Link to="/" className={`shrink-0 rounded-lg ${LOGO_SIZES[size]} ${HEADER_FOCUS_CLASSES}`}>
       <Logo />
     </Link>
   );
@@ -79,11 +81,11 @@ export function AppHeader() {
   return (
     <HeaderFrame>
       <div className="flex min-h-16 items-center gap-4 py-1">
-        <HomeLink size={APP_LOGO_SIZE} />
+        <HomeLink size="app" />
         <Separator />
         {/* abaixo de 1024 px os links ficam na barra inferior */}
         <nav aria-label="Menu principal" className="hidden min-w-0 flex-1 justify-center lg:flex">
-          {/* colunas iguais, todas com a largura do link mais largo */}
+          {/* 1fr sem minmax, iguais e nunca mais estreitas que o rótulo */}
           <ul className="grid auto-cols-[1fr] grid-flow-col gap-1">
             {[...tabs, ...more].map((page) => (
               <li key={page.path}>

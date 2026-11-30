@@ -32,6 +32,7 @@ export function ProtectedRoute({
   if (!profileType) return <ProfileSetup />;
   if (allowedProfiles && !allowedProfiles.includes(profileType)) return <NotFound />;
   if (allowUnlinked) return children;
+  // showsWaitingScreen tira o cabeçalho pela mesma regra, mude os dois juntos
   if (linkStatus === "PENDENTE") return <PendingLink />;
   if (linkStatus === "RECUSADO") return <RejectedLink />;
 

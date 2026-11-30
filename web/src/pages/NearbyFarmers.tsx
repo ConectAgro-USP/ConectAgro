@@ -9,7 +9,7 @@ import { ShowMore } from "../components/ShowMore";
 import { formatCount } from "../format";
 import { useInterestLookup } from "../hooks/useInterestLookup";
 import { usePages } from "../hooks/usePages";
-import { FarmerFilterFields } from "./farmers/FarmerFilterFields";
+import { FarmerControls } from "./farmers/FarmerControls";
 import { farmerFiltersOf, farmerParamsOf } from "./farmers/farmerParams";
 
 // o prédio sem o CEP no mapa não tem de onde medir a distância
@@ -68,7 +68,7 @@ export function NearbyFarmers() {
         <PageTitle title="Agricultores" />
         <div className={FILTER_LAYOUT}>
           <aside aria-label="Filtros" className={FILTER_COLUMN}>
-            <FarmerFilterFields filters={filters} onChange={changeFilters} />
+            <FarmerControls filters={filters} onChange={changeFilters} />
             {/* a BrasilAPI dá só o centro da cidade para muitos CEPs */}
             <p className="text-stone-600">
               Distância em linha reta entre o centro da sua cidade e o centro da cidade do agricultor, aproximada.

@@ -1,10 +1,10 @@
-import { FunnelIcon } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { NO_FILTERS, type HistoryFilters, type PurchaseStatus } from "../../api/history";
 import type { History } from "../../hooks/useHistory";
 import { SecondaryButton } from "../Button";
 import { buttonClasses, filterToggleClasses } from "../buttonClasses";
+import { FilterToggle } from "../FilterToggle";
 import { FormError } from "../FormError";
 import { PageTitle } from "../PageTitle";
 import { ShowMore } from "../ShowMore";
@@ -66,16 +66,13 @@ export function HistoryLayout({
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <PageTitle title={title}>
-          <button
-            type="button"
-            aria-expanded={filtersOpen}
-            aria-controls={filtersId}
-            onClick={() => setFiltersOpen(!filtersOpen)}
+          <FilterToggle
+            open={filtersOpen}
+            panelId={filtersId}
+            count={activeFilters}
+            onToggle={() => setFiltersOpen(!filtersOpen)}
             className={FILTER_BUTTON_CLASSES}
-          >
-            <FunnelIcon aria-hidden="true" className="size-5" />
-            {activeFilters === 0 ? "Filtrar" : `Filtros (${activeFilters})`}
-          </button>
+          />
         </PageTitle>
         {/* fica sempre no HTML para o botão ter para onde apontar */}
         <div id={filtersId} hidden={!filtersOpen} className="border-b border-stone-300 py-6">

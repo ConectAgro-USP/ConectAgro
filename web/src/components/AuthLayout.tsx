@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { StepDirection, StepTransitionState } from "../hooks/useStepTransition";
-import { Logo, LogoMark } from "./Logo";
+import { BrandStack } from "./Logo";
 import { StepTransition } from "./StepTransition";
 
 const TITLE_CLASSES = "mb-8 text-4xl font-extrabold text-balance";
@@ -51,12 +51,7 @@ export function AuthLayout({
   return (
     <main className="min-h-screen overflow-x-clip bg-white px-6 py-12 text-stone-900 sm:py-16">
       <div className="mx-auto max-w-lg">
-        <div className="flex flex-col items-center gap-2">
-          <LogoMark />
-          <p className="text-3xl">
-            <Logo />
-          </p>
-        </div>
+        <BrandStack />
         {step !== undefined && <StepIndicator step={step} />}
         <StepTransition step={step} enter={enter} transition={transition}>
           <div hidden={hideContent}>

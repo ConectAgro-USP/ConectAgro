@@ -1,4 +1,3 @@
-import { FunnelIcon } from "lucide-react";
 import { useId, useState, type SubmitEvent } from "react";
 import {
   DISTANCES,
@@ -11,6 +10,7 @@ import { MAX_SEARCH_TERM } from "../../api/pagination";
 import { SecondaryButton } from "../../components/Button";
 import { filterToggleClasses } from "../../components/buttonClasses";
 import { FilterChip } from "../../components/FilterChip";
+import { FilterToggle } from "../../components/FilterToggle";
 import { ToggleGroup, type ToggleOption } from "../../components/ToggleGroup";
 import { useSyncedValue } from "../../hooks/useSyncedValue";
 import { FIRST_DISTANCE, withProduct } from "./farmerParams";
@@ -89,12 +89,12 @@ function TextSearch({
   );
 }
 
-interface FarmerFilterFieldsProps {
+interface FarmerControlsProps {
   filters: FarmerFilters;
   onChange: (filters: FarmerFilters) => void;
 }
 
-export function FarmerFilterFields({ filters, onChange }: Readonly<FarmerFilterFieldsProps>) {
+export function FarmerControls({ filters, onChange }: Readonly<FarmerControlsProps>) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const { products } = filters;
@@ -106,16 +106,13 @@ export function FarmerFilterFields({ filters, onChange }: Readonly<FarmerFilterF
 
   return (
     <div className="flex flex-col gap-4">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen(!open)}
+      <FilterToggle
+        open={open}
+        panelId={panelId}
+        count={active}
+        onToggle={() => setOpen(!open)}
         className={FILTER_BUTTON_CLASSES}
-      >
-        <FunnelIcon aria-hidden="true" className="size-5" />
-        {active === 0 ? "Filtrar" : `Filtros (${active})`}
-      </button>
+      />
       <div id={panelId} className={`${open ? "block" : "hidden"} ${PANEL_CLASSES}`}>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-1">
           <TextSearch

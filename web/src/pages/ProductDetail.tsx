@@ -5,7 +5,7 @@ import { useAuth } from "../auth/AuthContext";
 import { buysForBuilding } from "../auth/buyerAccess";
 import { SecondaryButton } from "../components/Button";
 import { FormError } from "../components/FormError";
-import { HOME_LINK_CLASSES } from "../components/linkClasses";
+import { homeLinkClasses } from "../components/linkClasses";
 import { ProductPicture } from "../components/ProductPicture";
 import { CARD_SURFACE } from "../components/surface";
 import { formatFullDate, formatMoney, pricePer } from "../format";
@@ -128,7 +128,7 @@ export function ProductDetail() {
           <FormError message={error || "Produto não encontrado"} />
           <div className="flex gap-4">
             <SecondaryButton onClick={retry}>Tentar de novo</SecondaryButton>
-            <Link to="/" className={HOME_LINK_CLASSES}>
+            <Link to="/" className={homeLinkClasses()}>
               Voltar ao início
             </Link>
           </div>

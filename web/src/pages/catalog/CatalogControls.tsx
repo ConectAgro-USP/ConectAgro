@@ -1,8 +1,8 @@
-import { FunnelIcon } from "lucide-react";
 import { useId, useState, type SubmitEvent } from "react";
 import { CATALOG_SORTS, type CatalogFilters, type CatalogSort } from "../../api/products";
 import { PrimaryButton } from "../../components/Button";
 import { filterToggleClasses } from "../../components/buttonClasses";
+import { FilterToggle } from "../../components/FilterToggle";
 import { TextField } from "../../components/TextField";
 import { useSyncedValue } from "../../hooks/useSyncedValue";
 import { parseQuantity, SORT_LABELS } from "./catalogParams";
@@ -57,16 +57,13 @@ export function CatalogControls({ filters, onChange }: Readonly<CatalogControlsP
           ))}
         </select>
       </div>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen(!open)}
+      <FilterToggle
+        open={open}
+        panelId={panelId}
+        count={active}
+        onToggle={() => setOpen(!open)}
         className={FILTER_BUTTON_CLASSES}
-      >
-        <FunnelIcon aria-hidden="true" className="size-5" />
-        {active === 0 ? "Filtrar" : `Filtros (${active})`}
-      </button>
+      />
       <form
         id={panelId}
         aria-label="Filtros"
