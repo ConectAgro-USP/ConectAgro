@@ -1,12 +1,12 @@
-import { render } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import App from "../App";
-import type { ProfileRead } from "../api/profiles";
+import type { LinkStatus, ProfileRead } from "../api/profiles";
 import type { AuthContextValue } from "../auth/AuthContext";
 import { AuthProvider } from "../auth/AuthProvider";
 import { feijao } from "./catalog";
 import { pageOf } from "./farmers";
-import { fakeAuth, jsonResponse, renderWithAuth } from "./helpers";
+import { anaAsBuyer, fakeAuth, jsonResponse, renderWithAuth } from "./helpers";
 import { emptyReviews, sampleProduct } from "./productDetail";
 import { Address } from "./RouterProbe";
 
@@ -66,6 +66,26 @@ export function renderVisitorApp(
   return Object.assign(view, { fetchMock, auth });
 }
 
+export function openAsResident(url: string, status: LinkStatus) {
+  return renderVisitorApp(url, {}, fakeAuth({ user: anaAsBuyer(status) }));
+}
+
+export function withinHeader() {
+  return within(screen.getByRole("banner"));
+}
+
+// o AuthProvider lê o perfil da API, como no navegador
+export function renderAppInSession(url: string) {
+  return render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={[url]}>
+        <App />
+        <Address />
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+}
+
 // a sessão abre e fecha pelo AuthProvider, como no navegador
 export function renderSessionApp(url: string, initialUser: ProfileRead | null) {
   let user = initialUser;
@@ -82,12 +102,5 @@ export function renderSessionApp(url: string, initialUser: ProfileRead | null) {
       return visitorApi(input, init);
     }),
   );
-  render(
-    <AuthProvider>
-      <MemoryRouter initialEntries={[url]}>
-        <App />
-        <Address />
-      </MemoryRouter>
-    </AuthProvider>,
-  );
+  renderAppInSession(url);
 }

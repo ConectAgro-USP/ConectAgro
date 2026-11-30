@@ -1,7 +1,6 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../App";
-import type { LinkStatus } from "../api/profiles";
 import { address } from "../test/address";
 import {
   anaAsBuyer,
@@ -11,24 +10,16 @@ import {
   stubFetch,
   villageVilaVerdeMatch,
 } from "../test/helpers";
-import { renderVisitorApp } from "../test/visitor";
+import { openAsResident, withinHeader } from "../test/visitor";
 
 const WAITING = "Aguardando aprovação";
 const HOME = "Voltar à página principal";
-
-function openAs(url: string, status: LinkStatus) {
-  return renderVisitorApp(url, {}, fakeAuth({ user: anaAsBuyer(status) }));
-}
 
 // o formulário do recusado busca o prédio do pedido anterior
 async function openRefused(url: string) {
   stubFetch(jsonResponse([villageVilaVerdeMatch]));
   renderWithAuth(<App />, fakeAuth({ user: anaAsBuyer("RECUSADO") }), url);
   await screen.findByText("Cond. Village Vila Verde");
-}
-
-function header() {
-  return within(screen.getByRole("banner"));
 }
 
 function expectWaitingFullPage() {
@@ -47,13 +38,13 @@ function expectFullPage() {
 async function expectCatalogWithHeader() {
   expect(await screen.findByText("1 produto")).toBeVisible();
   expect(address()).toBe("/");
-  expect(header().getByRole("link", { name: "Perfil" })).toBeVisible();
-  expect(header().getByRole("button", { name: "Sair" })).toBeVisible();
+  expect(withinHeader().getByRole("link", { name: "Perfil" })).toBeVisible();
+  expect(withinHeader().getByRole("button", { name: "Sair" })).toBeVisible();
 }
 
 describe("pending resident, the waiting screen as a full page", () => {
   it("pending resident sees the waiting screen as a full page at /vinculo", () => {
-    openAs("/vinculo", "PENDENTE");
+    openAsResident("/vinculo", "PENDENTE");
 
     expectWaitingFullPage();
   });
@@ -61,7 +52,7 @@ describe("pending resident, the waiting screen as a full page", () => {
   it.each(["/interesses", "/agricultores", "/avaliar"])(
     "pending resident sees the full page waiting screen at %s",
     (url) => {
-      const { fetchMock } = openAs(url, "PENDENTE");
+      const { fetchMock } = openAsResident(url, "PENDENTE");
 
       expectWaitingFullPage();
       expect(address()).toBe(url);
@@ -70,26 +61,26 @@ describe("pending resident, the waiting screen as a full page", () => {
   );
 
   it("pending resident keeps the header on the catalog", async () => {
-    openAs("/vinculo", "PENDENTE");
+    openAsResident("/vinculo", "PENDENTE");
 
     await userEvent.click(screen.getByRole("link", { name: HOME }));
     await expectCatalogWithHeader();
-    await userEvent.click(header().getByRole("link", { name: "Interesses" }));
+    await userEvent.click(withinHeader().getByRole("link", { name: "Interesses" }));
 
     expectWaitingFullPage();
     expect(address()).toBe("/interesses");
   });
 
   it("pending resident goes between the product, the profile and the wait", async () => {
-    openAs("/produtos/prod-123", "PENDENTE");
+    openAsResident("/produtos/prod-123", "PENDENTE");
     expect(await screen.findByRole("heading", { name: "Mandioca Natural" })).toBeVisible();
-    expect(header().getByRole("button", { name: "Sair" })).toBeVisible();
+    expect(withinHeader().getByRole("button", { name: "Sair" })).toBeVisible();
 
-    await userEvent.click(header().getByRole("link", { name: "Avaliações" }));
+    await userEvent.click(withinHeader().getByRole("link", { name: "Avaliações" }));
     expectWaitingFullPage();
     await userEvent.click(screen.getByRole("link", { name: HOME }));
     await expectCatalogWithHeader();
-    await userEvent.click(header().getByRole("link", { name: "Perfil" }));
+    await userEvent.click(withinHeader().getByRole("link", { name: "Perfil" }));
     expect(screen.getByRole("heading", { level: 1, name: "Meu perfil" })).toBeVisible();
     await userEvent.click(screen.getByRole("link", { name: "Ver pedido" }));
 
@@ -98,15 +89,15 @@ describe("pending resident, the waiting screen as a full page", () => {
   });
 
   it("pending resident at /vendas still sees page not found in the app", () => {
-    openAs("/vendas", "PENDENTE");
+    openAsResident("/vendas", "PENDENTE");
 
     const title = screen.getByRole("heading", { level: 1, name: "Página não encontrada" });
     expect(title).toBeVisible();
-    expect(header().getByRole("link", { name: "Perfil" })).toBeVisible();
+    expect(withinHeader().getByRole("link", { name: "Perfil" })).toBeVisible();
   });
 
   it("switch building from the waiting screen stays a full page", async () => {
-    openAs("/vinculo", "PENDENTE");
+    openAsResident("/vinculo", "PENDENTE");
 
     await userEvent.click(screen.getByRole("button", { name: "Trocar de prédio" }));
 
@@ -120,8 +111,8 @@ describe("refused resident, the new request inside the app", () => {
     await openRefused("/interesses");
 
     expect(screen.getByRole("heading", { level: 1, name: "Vínculo recusado" })).toBeVisible();
-    expect(header().getByRole("link", { name: "Perfil" })).toBeVisible();
-    expect(header().getByRole("navigation", { name: "Menu principal" })).toBeInTheDocument();
+    expect(withinHeader().getByRole("link", { name: "Perfil" })).toBeVisible();
+    expect(withinHeader().getByRole("navigation", { name: "Menu principal" })).toBeInTheDocument();
   });
 
   it("refused form puts Pedir vínculo above Voltar à página principal", async () => {

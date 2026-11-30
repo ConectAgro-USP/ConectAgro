@@ -1,20 +1,12 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ProfileRead } from "../api/profiles";
-import { feijao, renderCatalog } from "../test/catalog";
+import { feijao, renderCatalog, renderCatalogAs } from "../test/catalog";
 import { pageOf } from "../test/farmers";
-import { anaAsBuyer, anaAsManager, fakeAuth, renderWithAuth, stubFetch } from "../test/helpers";
-import { answerMyInterests } from "../test/interests";
-import { Dashboard } from "./Dashboard";
+import { anaAsBuyer, anaAsManager } from "../test/helpers";
 
 function column() {
   return within(screen.getByRole("complementary", { name: "Busca e filtros" }));
-}
-
-function renderAs(user: ProfileRead) {
-  stubFetch(pageOf([feijao]));
-  answerMyInterests();
-  renderWithAuth(<Dashboard />, fakeAuth({ user }));
 }
 
 describe("Catalog layout", () => {
@@ -29,7 +21,7 @@ describe("Catalog layout", () => {
   });
 
   it("manager sees the building under the title", async () => {
-    renderAs(anaAsManager);
+    renderCatalogAs(anaAsManager);
 
     expect(await screen.findByText("1 produto")).toBeVisible();
     expect(screen.getByText(/Comprando para/)).toHaveTextContent(
@@ -40,7 +32,7 @@ describe("Catalog layout", () => {
   it.each([["pending", "PENDENTE"] as const, ["refused", "RECUSADO"] as const])(
     "%s resident does not see the building",
     async (_who, status) => {
-      renderAs(anaAsBuyer(status));
+      renderCatalogAs(anaAsBuyer(status));
 
       expect(await screen.findByText("1 produto")).toBeVisible();
       expect(screen.queryByText(/Comprando para/)).not.toBeInTheDocument();
@@ -52,7 +44,7 @@ describe("Catalog layout", () => {
     ["manager", anaAsManager],
     ["pending resident", anaAsBuyer("PENDENTE")],
   ])("signed-in catalog has one product search, %s", async (_who, user) => {
-    renderAs(user);
+    renderCatalogAs(user);
 
     expect(await screen.findByText("1 produto")).toBeVisible();
     expect(screen.getAllByRole("searchbox", { name: "Buscar produto" })).toHaveLength(1);

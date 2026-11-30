@@ -6,7 +6,8 @@ import { answerMyInterests } from "./interests";
 import { Address } from "./RouterProbe";
 
 export const RETRY = "Tentar de novo";
-export const FIRST_SEARCH = "/api/farmers?max_distance_km=15&page=1&page_size=100";
+export const PAGE = "page=1&page_size=100";
+export const FIRST_SEARCH = `/api/farmers?max_distance_km=15&${PAGE}`;
 
 export const maria: NearbyFarmer = {
   public_id: "agricultor-1",

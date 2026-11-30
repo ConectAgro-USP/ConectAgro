@@ -1,9 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { address } from "../test/address";
-import { findCard, joao, maria, pageOf, renderFarmersAt } from "../test/farmers";
-
-const PAGE = "page=1&page_size=100";
+import { findCard, joao, maria, PAGE, pageOf, renderFarmersAt } from "../test/farmers";
 
 async function addProduct(product: string) {
   await userEvent.type(screen.getByRole("searchbox", { name: "Vende" }), `${product}{Enter}`);

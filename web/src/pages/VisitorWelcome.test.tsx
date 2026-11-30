@@ -1,19 +1,11 @@
 import { screen } from "@testing-library/react";
 import type { ProfileRead } from "../api/profiles";
-import { feijao } from "../test/catalog";
+import { feijao, renderCatalogAs } from "../test/catalog";
 import { pageOf } from "../test/farmers";
-import { anaAsBuyer, anaAsManager, fakeAuth, renderWithAuth, stubFetch } from "../test/helpers";
-import { answerMyInterests } from "../test/interests";
+import { anaAsBuyer, anaAsManager } from "../test/helpers";
 import { renderVisitorApp } from "../test/visitor";
-import { Dashboard } from "./Dashboard";
 
 const SLOGAN = "Conectando residências à agricultura familiar";
-
-function renderAs(user: ProfileRead) {
-  stubFetch(pageOf([feijao]));
-  answerMyInterests();
-  renderWithAuth(<Dashboard />, fakeAuth({ user }));
-}
 
 describe("visitor welcome banner", () => {
   it("visitor sees the welcome banner", async () => {
@@ -31,7 +23,7 @@ describe("visitor welcome banner", () => {
     expect(wordmark).toHaveTextContent("ConectAgro");
   });
 
-  it("keeps the page title right below the banner", async () => {
+  it("page title comes after the welcome banner", async () => {
     renderVisitorApp("/", { catalog: [pageOf([feijao])] });
 
     const slogan = await screen.findByText(SLOGAN);
@@ -45,7 +37,7 @@ describe("visitor welcome banner", () => {
     ["manager", anaAsManager],
     ["pending resident", anaAsBuyer("PENDENTE")],
   ])("signed-in buyers do not see the welcome banner, %s", async (_who, user) => {
-    renderAs(user);
+    renderCatalogAs(user);
 
     expect(await screen.findByText("1 produto")).toBeVisible();
     expect(screen.queryByText(SLOGAN)).not.toBeInTheDocument();

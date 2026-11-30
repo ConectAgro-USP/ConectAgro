@@ -1,14 +1,10 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
-import App from "../App";
 import type { ProfileRead } from "../api/profiles";
-import { AuthProvider } from "../auth/AuthProvider";
 import { address } from "../test/address";
 import { anaAsBuyer, anaAsFarmer, fakeAuth, jsonResponse } from "../test/helpers";
 import { interestsResponse } from "../test/interests";
-import { Address } from "../test/RouterProbe";
-import { renderVisitorApp, stubVisitorApi } from "../test/visitor";
+import { renderAppInSession, renderVisitorApp, stubVisitorApi } from "../test/visitor";
 
 function openAs(url: string, user: ProfileRead) {
   return renderVisitorApp(url, {}, fakeAuth({ user }));
@@ -71,14 +67,7 @@ describe("link status page", () => {
 
   it("opening /perfil refreshes the link status and unlocks pages", async () => {
     const profileReads = stubApprovalOnSecondRead();
-    render(
-      <AuthProvider>
-        <MemoryRouter initialEntries={["/perfil"]}>
-          <App />
-          <Address />
-        </MemoryRouter>
-      </AuthProvider>,
-    );
+    renderAppInSession("/perfil");
 
     expect(await screen.findByRole("heading", { name: "Meu perfil" })).toBeVisible();
     await waitFor(() => expect(profileReads()).toHaveLength(2));

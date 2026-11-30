@@ -1,7 +1,8 @@
 import type { CatalogProduct } from "../api/products";
+import type { ProfileRead } from "../api/profiles";
 import { Dashboard } from "../pages/Dashboard";
 import { pageOf } from "./farmers";
-import { anaAsBuyer, fakeAuth, renderWithAuth } from "./helpers";
+import { anaAsBuyer, fakeAuth, renderWithAuth, stubFetch } from "./helpers";
 import { answerMyInterests } from "./interests";
 import { Address, BackButton } from "./RouterProbe";
 
@@ -43,6 +44,12 @@ export function renderCatalog(url: string, ...responses: Response[]) {
     url,
   );
   return fetchMock;
+}
+
+export function renderCatalogAs(user: ProfileRead) {
+  stubFetch(pageOf([feijao]));
+  answerMyInterests();
+  renderWithAuth(<Dashboard />, fakeAuth({ user }));
 }
 
 export function requested(fetchMock: ReturnType<typeof renderCatalog>): string[] {

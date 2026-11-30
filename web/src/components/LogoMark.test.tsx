@@ -16,10 +16,11 @@ describe("ConectAgro mark", () => {
     expect(mark().nextElementSibling).toHaveTextContent("ConectAgro");
   });
 
-  it("shows on the page for an unknown address", () => {
+  it("sits above the name on the page for an unknown address", () => {
     renderWithAuth(<App />, fakeAuth({ user: anaAsFarmer }), "/pagina-que-nao-existe");
 
     expect(mark().getAttribute("src")).toMatch(/logo-mark/);
+    expect(mark().nextElementSibling).toHaveTextContent("ConectAgro");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Página não encontrada");
   });
 });

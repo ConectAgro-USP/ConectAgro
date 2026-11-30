@@ -1,10 +1,9 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { address } from "../test/address";
-import { findCard, joao, maria, pageOf, renderFarmersAt, RETRY } from "../test/farmers";
+import { findCard, joao, maria, PAGE, pageOf, renderFarmersAt, RETRY } from "../test/farmers";
 import { jsonResponse } from "../test/helpers";
 
-const PAGE = "page=1&page_size=100";
 const NO_POINT =
   "Não foi possível localizar o CEP do prédio para calcular as distâncias. " +
   "O síndico deve revisar o CEP em Meu perfil";

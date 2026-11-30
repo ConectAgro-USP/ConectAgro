@@ -1,9 +1,15 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { address } from "../test/address";
-import { findCard, joao, maria, pageOf, renderFarmers, renderFarmersAt } from "../test/farmers";
-
-const PAGE = "page=1&page_size=100";
+import {
+  findCard,
+  joao,
+  maria,
+  PAGE,
+  pageOf,
+  renderFarmers,
+  renderFarmersAt,
+} from "../test/farmers";
 
 function filtersColumn() {
   return screen.getByRole("complementary", { name: "Filtros" });
@@ -57,6 +63,19 @@ describe("NearbyFarmers layout", () => {
     await findCard("Maria S.");
 
     expect(column().getByRole("button", { name: "Filtros (3)" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
+  it("filters toggle counts any distance as a filter in use", async () => {
+    renderFarmersAt("/agricultores?max_distance_km=qualquer", pageOf([maria]));
+    await findCard("Maria S.");
+
+    const distance = within(column().getByRole("group", { name: "Distância" }));
+    const anyDistance = distance.getByRole("button", { name: "Qualquer distância" });
+    expect(anyDistance).toHaveAttribute("aria-pressed", "true");
+    expect(column().getByRole("button", { name: "Filtros (1)" })).toHaveAttribute(
       "aria-expanded",
       "false",
     );
