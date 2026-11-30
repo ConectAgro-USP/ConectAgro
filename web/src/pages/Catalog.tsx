@@ -72,7 +72,7 @@ export function Catalog() {
 
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
-      {!auth.user && <VisitorWelcome />}
+      {!auth.user && !filters.q && <VisitorWelcome />}
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 className={`wrap-anywhere ${PAGE_TITLE_CLASSES}`}>
