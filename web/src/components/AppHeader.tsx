@@ -25,9 +25,12 @@ function DestinationLink({ page }: Readonly<{ page: NavDestination }>) {
   );
 }
 
-function HomeLink() {
+// entre 1024 e 1279 px a logo menor deixa a linha do síndico caber
+const APP_LOGO_SIZE = "text-3xl lg:text-2xl xl:text-3xl";
+
+function HomeLink({ size = "text-3xl" }: Readonly<{ size?: string }>) {
   return (
-    <Link to="/" className={`shrink-0 rounded-lg text-3xl ${HEADER_FOCUS_CLASSES}`}>
+    <Link to="/" className={`shrink-0 rounded-lg ${size} ${HEADER_FOCUS_CLASSES}`}>
       <Logo />
     </Link>
   );
@@ -76,11 +79,12 @@ export function AppHeader() {
   return (
     <HeaderFrame>
       <div className="flex min-h-16 items-center gap-4 py-1">
-        <HomeLink />
+        <HomeLink size={APP_LOGO_SIZE} />
         <Separator />
         {/* abaixo de 1024 px os links ficam na barra inferior */}
         <nav aria-label="Menu principal" className="hidden min-w-0 flex-1 justify-center lg:flex">
-          <ul className="flex gap-1">
+          {/* colunas iguais, todas com a largura do link mais largo */}
+          <ul className="grid auto-cols-[1fr] grid-flow-col gap-1">
             {[...tabs, ...more].map((page) => (
               <li key={page.path}>
                 <DestinationLink page={page} />
