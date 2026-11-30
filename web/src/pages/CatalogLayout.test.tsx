@@ -18,14 +18,6 @@ function renderAs(user: ProfileRead) {
 }
 
 describe("Catalog layout", () => {
-  it("catalog has no slogan band", async () => {
-    renderCatalog("/", pageOf([feijao]));
-
-    expect(await screen.findByText("1 produto")).toBeVisible();
-    const slogan = screen.queryByText("Conectando residências à agricultura familiar");
-    expect(slogan).not.toBeInTheDocument();
-  });
-
   it("approved resident sees the building under the title", async () => {
     renderCatalog("/", pageOf([feijao]));
 

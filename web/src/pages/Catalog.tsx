@@ -20,6 +20,7 @@ import { usePages } from "../hooks/usePages";
 import { CatalogControls } from "./catalog/CatalogControls";
 import { catalogFiltersOf, clearFilters, hasFilters } from "./catalog/catalogParams";
 import { FilterChips } from "./catalog/FilterChips";
+import { VisitorWelcome } from "./catalog/VisitorWelcome";
 
 function buildingOf(auth: AuthContextValue): string | null {
   if (!buysForBuilding(auth)) return null;
@@ -71,6 +72,7 @@ export function Catalog() {
 
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
+      {!auth.user && <VisitorWelcome />}
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 className={`wrap-anywhere ${PAGE_TITLE_CLASSES}`}>
