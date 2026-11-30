@@ -1,3 +1,4 @@
+import { PlusIcon, SearchIcon, type LucideIcon } from "lucide-react";
 import { useId, useState, type SubmitEvent } from "react";
 import {
   DISTANCES,
@@ -7,30 +8,27 @@ import {
   type FarmerSort,
 } from "../../api/farmers";
 import { MAX_SEARCH_TERM } from "../../api/pagination";
-import { SecondaryButton } from "../../components/Button";
 import { filterToggleClasses } from "../../components/buttonClasses";
 import { FilterChip } from "../../components/FilterChip";
 import { FilterToggle } from "../../components/FilterToggle";
+import { JOINED_BUTTON_CLASSES, JOINED_INPUT_CLASSES } from "../../components/joinedFieldClasses";
 import { ToggleGroup, type ToggleOption } from "../../components/ToggleGroup";
 import { useSyncedValue } from "../../hooks/useSyncedValue";
 import { FIRST_DISTANCE, withProduct } from "./farmerParams";
 
-const INPUT_CLASSES =
-  "h-14 min-w-0 flex-1 rounded-lg border border-stone-400 bg-white px-4 text-lg " +
-  "focus:border-lime-800 focus:outline-1 focus:outline-lime-800";
 // as duas escolhas alinham os botões pela largura do rótulo
 const LABEL_CLASSES = "sm:w-28";
 const FILTER_BUTTON_CLASSES = `${filterToggleClasses("large")} self-start lg:hidden`;
-// abaixo de 1024 px os campos abrem no botão, acima ficam sempre abertos
+// abaixo de 1024 px Vende e Distância abrem no botão, acima ficam abertos
 const PANEL_CLASSES = "space-y-5 lg:block";
 
 function without(products: string[], product: string): string[] {
   return products.filter((item) => item !== product);
 }
 
-// a ordem não esconde nenhum agricultor, então não conta como filtro
-function activeCount({ name, products, distance }: FarmerFilters): number {
-  return [name !== "", products.length > 0, distance !== FIRST_DISTANCE].filter(Boolean).length;
+// o nome e a ordem ficam sempre à vista, então só conta o que está no painel
+function activeCount({ products, distance }: FarmerFilters): number {
+  return [products.length > 0, distance !== FIRST_DISTANCE].filter(Boolean).length;
 }
 
 const DISTANCE_OPTIONS: ToggleOption<Distance | null>[] = [
@@ -47,6 +45,7 @@ interface TextSearchProps {
   // o valor aplicado, que o campo mostra de novo quando o endereço muda
   applied: string;
   action: string;
+  icon: LucideIcon;
   clearOnSubmit?: boolean;
   onSubmit: (value: string) => void;
 }
@@ -55,6 +54,7 @@ function TextSearch({
   label,
   applied,
   action,
+  icon: Icon,
   clearOnSubmit = false,
   onSubmit,
 }: Readonly<TextSearchProps>) {
@@ -72,18 +72,18 @@ function TextSearch({
       <label htmlFor={id} className="mb-2 block text-lg font-bold">
         {label}
       </label>
-      <div className="flex gap-2">
+      <div className="flex">
         <input
           id={id}
           type="search"
           maxLength={MAX_SEARCH_TERM}
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className={INPUT_CLASSES}
+          className={JOINED_INPUT_CLASSES}
         />
-        <SecondaryButton type="submit" className="shrink-0">
-          {action}
-        </SecondaryButton>
+        <button type="submit" aria-label={action} className={JOINED_BUTTON_CLASSES}>
+          <Icon aria-hidden="true" className="size-6" />
+        </button>
       </div>
     </form>
   );
@@ -105,7 +105,22 @@ export function FarmerControls({ filters, onChange }: Readonly<FarmerControlsPro
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
+      <TextSearch
+        label="Nome do agricultor ou do sítio"
+        applied={filters.name}
+        action="Buscar"
+        icon={SearchIcon}
+        onSubmit={(name) => change({ name: name.trim() })}
+      />
+      <ToggleGroup
+        label="Ordem"
+        labelClassName={LABEL_CLASSES}
+        options={SORT_OPTIONS}
+        value={filters.sort}
+        stackFromLg
+        onChange={(sort) => change({ sort })}
+      />
       <FilterToggle
         open={open}
         panelId={panelId}
@@ -114,38 +129,31 @@ export function FarmerControls({ filters, onChange }: Readonly<FarmerControlsPro
         className={FILTER_BUTTON_CLASSES}
       />
       <div id={panelId} className={`${open ? "block" : "hidden"} ${PANEL_CLASSES}`}>
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-1">
-          <TextSearch
-            label="Nome do agricultor ou do sítio"
-            applied={filters.name}
-            action="Buscar"
-            onSubmit={(name) => change({ name: name.trim() })}
-          />
-          <div>
-            {products.length < MAX_PRODUCTS ? (
-              <TextSearch
-                label="Vende"
-                applied=""
-                clearOnSubmit
-                action="Adicionar"
-                onSubmit={(product) => change({ products: withProduct(products, product) })}
-              />
-            ) : (
-              <p className="text-lg">Você já escolheu {MAX_PRODUCTS} produtos, o máximo.</p>
-            )}
-            {products.length > 0 && (
-              <ul aria-label="Produtos procurados" className="flex flex-wrap gap-2 pt-3">
-                {products.map((product) => (
-                  <li key={product}>
-                    <FilterChip
-                      label={product}
-                      onRemove={() => change({ products: without(products, product) })}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+        <div>
+          {products.length < MAX_PRODUCTS ? (
+            <TextSearch
+              label="Vende"
+              applied=""
+              clearOnSubmit
+              action="Adicionar"
+              icon={PlusIcon}
+              onSubmit={(product) => change({ products: withProduct(products, product) })}
+            />
+          ) : (
+            <p className="text-lg">Você já escolheu {MAX_PRODUCTS} produtos, o máximo.</p>
+          )}
+          {products.length > 0 && (
+            <ul aria-label="Produtos procurados" className="flex flex-wrap gap-2 pt-3">
+              {products.map((product) => (
+                <li key={product}>
+                  <FilterChip
+                    label={product}
+                    onRemove={() => change({ products: without(products, product) })}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <ToggleGroup
           label="Distância"
@@ -154,14 +162,6 @@ export function FarmerControls({ filters, onChange }: Readonly<FarmerControlsPro
           value={filters.distance}
           stackFromLg
           onChange={(distance) => change({ distance })}
-        />
-        <ToggleGroup
-          label="Ordem"
-          labelClassName={LABEL_CLASSES}
-          options={SORT_OPTIONS}
-          value={filters.sort}
-          stackFromLg
-          onChange={(sort) => change({ sort })}
         />
       </div>
     </div>

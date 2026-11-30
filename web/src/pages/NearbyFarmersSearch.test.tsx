@@ -24,6 +24,31 @@ describe("NearbyFarmers, searching by name and products", () => {
     expect(field).toHaveValue("sitio boa");
   });
 
+  it("searches and adds with the icon buttons named Buscar and Adicionar", async () => {
+    const answers = [pageOf([maria, joao]), pageOf([maria]), pageOf([maria])];
+    const { fetchMock } = renderFarmersAt("/agricultores", ...answers);
+    await findCard("João V.");
+    const search = screen.getByRole("button", { name: "Buscar" });
+    const add = screen.getByRole("button", { name: "Adicionar" });
+    for (const button of [search, add]) {
+      expect(button.textContent).toBe("");
+      expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    }
+
+    const name = screen.getByRole("searchbox", { name: "Nome do agricultor ou do sítio" });
+    await userEvent.type(name, "Maria");
+    await userEvent.click(search);
+    await userEvent.type(screen.getByRole("searchbox", { name: "Vende" }), "Couve");
+    await userEvent.click(add);
+
+    expect(address()).toBe("/agricultores?name=Maria&products=Couve");
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toBe(
+      `/api/farmers?name=Maria&products=Couve&max_distance_km=15&${PAGE}`,
+    );
+    expect(screen.getByRole("button", { name: "Remover Couve" })).toBeVisible();
+    expect(screen.getByRole("searchbox", { name: "Vende" })).toHaveValue("");
+  });
+
   it("adds the products the farmer must sell as chips", async () => {
     const { fetchMock } = renderFarmersAt("/agricultores", pageOf([maria]));
     await findCard("Maria S.");
