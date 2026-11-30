@@ -2,11 +2,12 @@ import { type ReactNode, type SubmitEvent, useState } from "react";
 import { Link } from "react-router";
 import { updateBuyerLink } from "../api/profiles";
 import { useAuth } from "../auth/AuthContext";
+import { AuthLayout } from "../components/AuthLayout";
 import { BuildingCard } from "../components/BuildingCard";
 import { BuildingLinkFields } from "../components/BuildingLinkFields";
 import { PrimaryButton, SecondaryButton } from "../components/Button";
+import { buttonClasses, type ButtonVariant } from "../components/buttonClasses";
 import { FormError } from "../components/FormError";
-import { HOME_LINK_CLASSES } from "../components/linkClasses";
 import { PAGE_TITLE_CLASSES } from "../components/PageTitle";
 import { useAction } from "../hooks/useAction";
 import { useBuildingLink } from "../hooks/useBuildingLink";
@@ -14,23 +15,12 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useFocusWithoutScroll } from "../hooks/useFocusWithoutScroll";
 import { useLinkStatusRefresh } from "../hooks/useLinkStatusRefresh";
 
-interface LinkPageProps {
-  title: string;
-  // a tela que troca de conteúdo leva o foco ao título por este id
-  titleId?: string;
-  children: ReactNode;
-}
-
 // página do app numa coluna estreita, o cabeçalho já mostra a logo
-function LinkPage({ title, titleId, children }: Readonly<LinkPageProps>) {
+function LinkPage({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
       <div className="mx-auto max-w-lg px-4 sm:px-6">
-        <h1
-          id={titleId}
-          tabIndex={titleId ? -1 : undefined}
-          className={`pt-6 pb-8 text-center text-balance sm:pt-8 ${PAGE_TITLE_CLASSES}`}
-        >
+        <h1 className={`pt-6 pb-8 text-center text-balance sm:pt-8 ${PAGE_TITLE_CLASSES}`}>
           {title}
         </h1>
         {children}
@@ -39,17 +29,16 @@ function LinkPage({ title, titleId, children }: Readonly<LinkPageProps>) {
   );
 }
 
-function HomeLink() {
+// cada tela tem um botão verde e um branco, o link pode ser qualquer um
+function HomeLink({ variant }: Readonly<{ variant: ButtonVariant }>) {
   return (
-    <Link to="/" className={HOME_LINK_CLASSES}>
+    <Link to="/" className={`flex items-center ${buttonClasses(variant)}`}>
       Voltar à página principal
     </Link>
   );
 }
 
 interface LinkRequestFormProps {
-  title: string;
-  titleId?: string;
   intro: string;
   initialCnpj: string;
   // sem ele o formulário oferece a volta à página principal
@@ -58,8 +47,6 @@ interface LinkRequestFormProps {
 }
 
 function LinkRequestForm({
-  title,
-  titleId,
   intro,
   initialCnpj,
   onCancel,
@@ -87,30 +74,26 @@ function LinkRequestForm({
   }
 
   return (
-    <LinkPage title={title} titleId={titleId}>
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <p>{intro}</p>
-        <BuildingLinkFields link={link} />
-        <FormError message={error} />
-        {onCancel ? (
-          <div className="flex gap-3">
-            <SecondaryButton disabled={pending} onClick={onCancel}>
-              Cancelar
-            </SecondaryButton>
-            <PrimaryButton disabled={pending} className="flex-1">
-              Pedir vínculo
-            </PrimaryButton>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-4">
-            <PrimaryButton disabled={pending} className="w-full">
-              Pedir vínculo
-            </PrimaryButton>
-            <HomeLink />
-          </div>
-        )}
-      </form>
-    </LinkPage>
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <p>{intro}</p>
+      <BuildingLinkFields link={link} />
+      <FormError message={error} />
+      {onCancel ? (
+        <div className="flex gap-3">
+          <SecondaryButton disabled={pending} onClick={onCancel}>
+            Cancelar
+          </SecondaryButton>
+          <PrimaryButton disabled={pending} className="flex-1">
+            Pedir vínculo
+          </PrimaryButton>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-4">
+          <PrimaryButton disabled={pending}>Pedir vínculo</PrimaryButton>
+          <HomeLink variant="secondary" />
+        </div>
+      )}
+    </form>
   );
 }
 
@@ -118,14 +101,14 @@ function SwitchBuilding({ onClose }: Readonly<{ onClose: () => void }>) {
   const titleId = useFocusWithoutScroll(true);
 
   return (
-    <LinkRequestForm
-      title="Trocar de prédio"
-      titleId={titleId}
-      intro="Escolha o novo prédio. O pedido atual sai e o síndico do novo prédio recebe o seu pedido."
-      initialCnpj=""
-      onCancel={onClose}
-      onSaved={onClose}
-    />
+    <AuthLayout title="Trocar de prédio" titleId={titleId}>
+      <LinkRequestForm
+        intro="Escolha o novo prédio. O pedido atual sai e o síndico do novo prédio recebe o seu pedido."
+        initialCnpj=""
+        onCancel={onClose}
+        onSaved={onClose}
+      />
+    </AuthLayout>
   );
 }
 
@@ -141,7 +124,7 @@ export function PendingLink() {
   }
 
   return (
-    <LinkPage title="Aguardando aprovação">
+    <AuthLayout title="Aguardando aprovação">
       <div className="space-y-6">
         <p>
           Seu pedido de vínculo foi enviado ao síndico. Assim que for aprovado, você poderá
@@ -150,10 +133,10 @@ export function PendingLink() {
         {building && <BuildingCard building={building} />}
         <div className="flex flex-col items-center gap-4">
           <SecondaryButton onClick={() => setSwitching(true)}>Trocar de prédio</SecondaryButton>
-          <HomeLink />
+          <HomeLink variant="primary" />
         </div>
       </div>
-    </LinkPage>
+    </AuthLayout>
   );
 }
 
@@ -163,10 +146,11 @@ export function RejectedLink() {
   useLinkStatusRefresh();
 
   return (
-    <LinkRequestForm
-      title="Vínculo recusado"
-      intro="O síndico recusou seu pedido. Confira os dados e peça de novo, ou escolha outro prédio."
-      initialCnpj={user?.buyer?.apartment?.building_cnpj ?? ""}
-    />
+    <LinkPage title="Vínculo recusado">
+      <LinkRequestForm
+        intro="O síndico recusou seu pedido. Confira os dados e peça de novo, ou escolha outro prédio."
+        initialCnpj={user?.buyer?.apartment?.building_cnpj ?? ""}
+      />
+    </LinkPage>
   );
 }

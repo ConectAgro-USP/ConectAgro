@@ -27,6 +27,8 @@ function StepIndicator({ step }: Readonly<{ step: number }>) {
 
 interface AuthLayoutProps {
   title: string;
+  // a tela que troca de conteúdo leva o foco ao título por este id
+  titleId?: string;
   // só o cadastro tem etapas, a entrada e o vínculo não
   step?: number;
   // de onde o passo entra quando a página abre já nele
@@ -39,6 +41,7 @@ interface AuthLayoutProps {
 
 export function AuthLayout({
   title,
+  titleId,
   step,
   enter,
   transition,
@@ -57,7 +60,11 @@ export function AuthLayout({
         {step !== undefined && <StepIndicator step={step} />}
         <StepTransition step={step} enter={enter} transition={transition}>
           <div hidden={hideContent}>
-            <h1 className={`${step === undefined ? "mt-10" : "mt-4"} ${TITLE_CLASSES}`}>
+            <h1
+              id={titleId}
+              tabIndex={titleId ? -1 : undefined}
+              className={`${step === undefined ? "mt-10" : "mt-4"} ${TITLE_CLASSES}`}
+            >
               {title}
             </h1>
             {children}

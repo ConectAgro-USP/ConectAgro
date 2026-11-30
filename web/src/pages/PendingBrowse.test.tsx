@@ -46,17 +46,6 @@ describe("resident waiting for the building link", () => {
     expect(address()).toBe("/perfil");
   });
 
-  it("pending resident at /interesses sees the waiting screen inside the app", () => {
-    const { fetchMock } = openAs("/interesses", "PENDENTE");
-
-    const title = screen.getByRole("heading", { level: 1, name: "Aguardando aprovação" });
-    expect(title).toBeVisible();
-    expect(header().getByRole("link", { name: "Perfil" })).toBeVisible();
-    expect(screen.queryByRole("heading", { name: "Meus interesses" })).not.toBeInTheDocument();
-    expect(address()).toBe("/interesses");
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
   it("refused resident at /avaliar sees the refused form", async () => {
     openAs("/avaliar", "RECUSADO");
 

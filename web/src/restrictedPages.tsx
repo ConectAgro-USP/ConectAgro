@@ -12,7 +12,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import type { ProfileType } from "./api/profiles";
+import { matchPath } from "react-router";
+import type { LinkStatus, ProfileType } from "./api/profiles";
 import { REVIEWS_PATH } from "./components/reviews/paths";
 import { BuildingNeeds } from "./pages/BuildingNeeds";
 import { BuildingPurchases } from "./pages/BuildingPurchases";
@@ -129,6 +130,19 @@ export function pagesOf(profileType: ProfileType | null): RestrictedPage[] {
     return [];
   }
   return RESTRICTED_PAGES.filter((page) => page.profiles.includes(profileType));
+}
+
+// o pedido e as páginas do morador mostram a espera ao pendente
+export function showsWaitingScreen(
+  pathname: string,
+  profileType: ProfileType | null,
+  linkStatus: LinkStatus | null,
+): boolean {
+  if (profileType !== "buyer" || linkStatus !== "PENDENTE") {
+    return false;
+  }
+  const paths = [LINK_STATUS_PATH, ...pagesOf(profileType).map((page) => page.path)];
+  return paths.some((path) => matchPath(path, pathname) !== null);
 }
 
 // destinos da barra inferior depois do início, os outros ficam no mais
