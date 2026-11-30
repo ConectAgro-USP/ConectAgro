@@ -9,28 +9,33 @@ import { navigationOf, PROFILE_DESTINATION, type NavDestination } from "../restr
 import { buttonClasses } from "./buttonClasses";
 import { CartLink } from "./CartLink";
 import { FormError } from "./FormError";
-import { HEADER_FOCUS_CLASSES, HEADER_ITEM_CLASSES, headerItemClasses } from "./headerClasses";
+import { HEADER_FOCUS_CLASSES, headerItemClasses, type HeaderSize } from "./headerClasses";
 import { HeaderSearch } from "./HeaderSearch";
 import { Logo } from "./Logo";
 
 const LOGIN_CLASSES =
   `flex shrink-0 items-center gap-2 whitespace-nowrap ${buttonClasses("primary", "compact")}`;
-const LOGO_SIZES = {
+const LOGO_SIZES: Record<HeaderSize, string> = {
   regular: "text-3xl",
-  // entre 1024 e 1279 px a logo menor deixa a linha do síndico caber
-  app: "text-3xl lg:text-2xl xl:text-3xl",
+  compact: "text-3xl lg:text-2xl xl:text-3xl",
 };
+// com seis links no meio, a linha do síndico só cabe em 1024 px se diminuir
+const CROWDED_ROW_LINKS = 6;
 
-function DestinationLink({ page }: Readonly<{ page: NavDestination }>) {
+function DestinationLink({ page, size }: Readonly<{ page: NavDestination; size: HeaderSize }>) {
   return (
-    <NavLink to={page.path} end={page.path === "/"} className={headerItemClasses}>
+    <NavLink
+      to={page.path}
+      end={page.path === "/"}
+      className={({ isActive }) => headerItemClasses(size, isActive)}
+    >
       <page.icon aria-hidden="true" className="size-6 shrink-0" />
       {page.label}
     </NavLink>
   );
 }
 
-function HomeLink({ size = "regular" }: Readonly<{ size?: keyof typeof LOGO_SIZES }>) {
+function HomeLink({ size = "regular" }: Readonly<{ size?: HeaderSize }>) {
   return (
     <Link to="/" className={`shrink-0 rounded-lg ${LOGO_SIZES[size]} ${HEADER_FOCUS_CLASSES}`}>
       <Logo />
@@ -77,33 +82,35 @@ export function AppHeader() {
   const logout = useLogout();
   const { error, pending, run } = useAction();
   const { tabs, more } = navigationOf(profileType);
+  const links = [...tabs, ...more];
+  const size: HeaderSize = links.length >= CROWDED_ROW_LINKS ? "compact" : "regular";
 
   return (
     <HeaderFrame>
       <div className="flex min-h-16 items-center gap-4 py-1">
-        <HomeLink size="app" />
+        <HomeLink size={size} />
         <Separator />
         {/* abaixo de 1024 px os links ficam na barra inferior */}
         <nav aria-label="Menu principal" className="hidden min-w-0 flex-1 justify-center lg:flex">
           {/* 1fr sem minmax, iguais e nunca mais estreitas que o rótulo */}
           <ul className="grid auto-cols-[1fr] grid-flow-col gap-1">
-            {[...tabs, ...more].map((page) => (
+            {links.map((page) => (
               <li key={page.path}>
-                <DestinationLink page={page} />
+                <DestinationLink page={page} size={size} />
               </li>
             ))}
           </ul>
         </nav>
         <Separator />
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          <CartLink />
+          <CartLink size={size} />
           <div className="hidden items-center gap-1 lg:flex">
-            <DestinationLink page={PROFILE_DESTINATION} />
+            <DestinationLink page={PROFILE_DESTINATION} size={size} />
             <button
               type="button"
               disabled={pending}
               onClick={() => run(logout)}
-              className={`${HEADER_ITEM_CLASSES} disabled:opacity-60`}
+              className={`${headerItemClasses(size)} disabled:opacity-60`}
             >
               <LogOutIcon aria-hidden="true" className="size-6 shrink-0" />
               Sair
