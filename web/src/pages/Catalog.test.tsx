@@ -26,7 +26,7 @@ describe("Catalog", () => {
     const { api, user } = renderAsResident((sent) =>
       pageOf(sent.query.get("q") === "feijão" ? [feijao] : [feijao, couve]),
     );
-    await screen.findByRole("link", { name: "Couve" });
+    await screen.findByRole("link", { name: "Ver produto Couve" });
     const addToCart = screen.queryByRole("button", { name: /^Adicionar .* ao carrinho$/ });
     expect(addToCart).not.toBeInTheDocument();
 
@@ -37,7 +37,7 @@ describe("Catalog", () => {
     const title = screen.getByRole("heading", { level: 1 });
     expect(title).toHaveTextContent("Resultados para “feijão”");
     expect(asked(api, "q")).toEqual([null, "feijão"]);
-    expect(screen.queryByRole("link", { name: "Couve" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ver produto Couve" })).not.toBeInTheDocument();
     expect(await screen.findByText("No seu interesse: 5 kg")).toBeVisible();
   });
 
@@ -46,7 +46,7 @@ describe("Catalog", () => {
       const filtered = sent.query.has("min_quantity") || sent.query.has("expiration_from");
       return pageOf(filtered ? [] : [feijao, couve]);
     });
-    await screen.findByRole("link", { name: "Couve" });
+    await screen.findByRole("link", { name: "Ver produto Couve" });
 
     await user.type(screen.getByLabelText("Quantidade mínima"), "2147483647");
     await user.click(screen.getByRole("button", { name: "Aplicar filtros" }));
@@ -60,7 +60,7 @@ describe("Catalog", () => {
     await waitFor(() => expect(api.to(PRODUCTS)).toHaveLength(4));
     expect(await screen.findByText(none)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Remover Vence depois de 01/01/2100" }));
-    expect(await screen.findByRole("link", { name: "Couve" })).toBeVisible();
+    expect(await screen.findByRole("link", { name: "Ver produto Couve" })).toBeVisible();
     expect(asked(api, "min_quantity")).toEqual([null, "2147483647", "2147483647", null, null]);
     expect(asked(api, "expiration_from")).toEqual([null, null, day, day, null]);
   });
@@ -69,12 +69,12 @@ describe("Catalog", () => {
     const { api, user } = renderAsResident((sent) =>
       sent.query.get("page") === "2" ? pageOf([couve], 2, 2) : pageOf([feijao], 1, 2),
     );
-    await screen.findByRole("link", { name: "Feijão carioca" });
+    await screen.findByRole("link", { name: "Ver produto Feijão carioca" });
 
     await user.click(screen.getByRole("button", { name: "Mostrar mais produtos" }));
 
-    expect(await screen.findByRole("link", { name: "Couve" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Feijão carioca" })).toBeVisible();
+    expect(await screen.findByRole("link", { name: "Ver produto Couve" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Ver produto Feijão carioca" })).toBeVisible();
     expect(asked(api, "page")).toEqual(["1", "2"]);
     const more = screen.queryByRole("button", { name: "Mostrar mais produtos" });
     expect(more).not.toBeInTheDocument();

@@ -16,7 +16,7 @@ describe("AppHeader", () => {
 
     await user.click(await screen.findByRole("button", { name: "Sair" }));
 
-    expect(await screen.findByRole("link", { name: "Feijão carioca" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Ver produto Feijão carioca" })).toBeInTheDocument();
     // no início não há página para voltar, então o link vai limpo
     expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login");
     expect(address()).toBe("/");

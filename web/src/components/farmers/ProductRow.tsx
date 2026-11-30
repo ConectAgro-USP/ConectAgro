@@ -85,14 +85,20 @@ interface ProductRowProps {
 
 export function ProductRow({ product, seller, rating, interest }: Readonly<ProductRowProps>) {
   return (
-    <li className={`flex overflow-hidden text-left ${CARD_SURFACE}`}>
+    <li className={`relative flex overflow-hidden text-left ${CARD_SURFACE}`}>
+      <Link
+        to={`/produtos/${product.public_id}`}
+        aria-label={`Ver produto ${product.name}`}
+        className="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline-2 focus-visible:outline-lime-800"
+      />
+      <div className="pointer-events-none flex w-full">
       <ProductPicture url={product.picture_url} className={PICTURE_CLASSES} />
       <div className="flex min-w-0 flex-1 flex-col sm:flex-row">
         <div className="min-w-0 flex-1 px-4 pt-3 sm:px-6 sm:py-5">
           <h3 className="text-xl font-bold break-words">
-            <Link to={`/produtos/${product.public_id}`} className={NAME_LINK_CLASSES}>
+            <span className={NAME_LINK_CLASSES}>
               {product.name}
-            </Link>
+            </span>
           </h3>
           {seller && (
             <p className="break-words text-stone-700">
@@ -115,8 +121,11 @@ export function ProductRow({ product, seller, rating, interest }: Readonly<Produ
             <span className="text-2xl font-bold tabular-nums">{formatMoney(product.price)}</span>{" "}
             <span className="text-sm">{pricePer(product.unit)}</span>
           </p>
-          <AddToCart product={product} />
+          <div className="pointer-events-auto relative z-10">
+            <AddToCart product={product} />
+          </div>
         </div>
+      </div>
       </div>
     </li>
   );

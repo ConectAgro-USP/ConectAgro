@@ -59,7 +59,7 @@ describe("AuthProvider", () => {
     const { user } = renderApp("/perfil");
     await user.click(await screen.findByRole("button", { name: "Salvar" }));
     await user.click(screen.getByRole("button", { name: "Sair" }));
-    await screen.findByRole("link", { name: "Feijão carioca" });
+    await screen.findByRole("link", { name: "Ver produto Feijão carioca" });
 
     await saving.release(jsonResponse(resident));
 
