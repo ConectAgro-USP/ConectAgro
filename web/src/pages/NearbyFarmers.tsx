@@ -2,7 +2,7 @@ import { useSearchParams } from "react-router";
 import { DISTANCES, searchNearbyFarmers, type FarmerFilters } from "../api/farmers";
 import { SecondaryButton } from "../components/Button";
 import { FarmerCard } from "../components/farmers/FarmerCard";
-import { FILTER_COLUMN, FILTER_LAYOUT } from "../components/filterColumn";
+import { FILTER_COLUMN, FILTER_LAYOUT, LIST_TITLE } from "../components/filterColumn";
 import { FormError } from "../components/FormError";
 import { PageTitle } from "../components/PageTitle";
 import { ShowMore } from "../components/ShowMore";
@@ -65,8 +65,8 @@ export function NearbyFarmers() {
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <PageTitle title="Agricultores" />
         <div className={FILTER_LAYOUT}>
+          <PageTitle title="Agricultores" className={LIST_TITLE} />
           <aside aria-label="Filtros" className={FILTER_COLUMN}>
             <FarmerControls filters={filters} onChange={changeFilters} />
             {/* a BrasilAPI dá só o centro da cidade para muitos CEPs */}

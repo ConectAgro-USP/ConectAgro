@@ -8,7 +8,7 @@ import {
 import { useAuth, type AuthContextValue } from "../auth/AuthContext";
 import { buysForBuilding } from "../auth/buyerAccess";
 import { SecondaryButton } from "../components/Button";
-import { FILTER_COLUMN, FILTER_LAYOUT } from "../components/filterColumn";
+import { FILTER_COLUMN, FILTER_LAYOUT, LIST_TITLE } from "../components/filterColumn";
 import { FormError } from "../components/FormError";
 import { PAGE_TITLE_CLASSES } from "../components/PageTitle";
 import { ProductSearch } from "../components/ProductSearch";
@@ -17,6 +17,8 @@ import { ProductRow } from "../components/farmers/ProductRow";
 import { formatCount } from "../format";
 import { useInterestLookup } from "../hooks/useInterestLookup";
 import { usePages } from "../hooks/usePages";
+import { useSameLine } from "../hooks/useSameLine";
+import { useTracked } from "../hooks/useTracked";
 import { CatalogControls } from "./catalog/CatalogControls";
 import { catalogFiltersOf, clearFilters, hasFilters } from "./catalog/catalogParams";
 import { FilterChips } from "./catalog/FilterChips";
@@ -26,6 +28,20 @@ function buildingOf(auth: AuthContextValue): string | null {
   if (!buysForBuilding(auth)) return null;
   if (auth.profileType === "apartment") return auth.user?.apartment?.building_name ?? null;
   return auth.user?.buyer?.apartment?.building_name ?? null;
+}
+
+// a coluna desce a altura de um título de uma linha, mude junto com o título
+function columnOffset(building: string | null): string {
+  return building ? "lg:mt-18" : "lg:mt-10";
+}
+
+const COUNT_CLASSES = "text-lg text-stone-700";
+
+// sem largura, a contagem escondida não desce sob um título mais longo
+function countClasses(stale: boolean, besideTitle: boolean): string {
+  if (!stale) return COUNT_CLASSES;
+  if (!besideTitle) return `invisible ${COUNT_CLASSES}`;
+  return `invisible w-0 overflow-hidden whitespace-nowrap ${COUNT_CLASSES}`;
 }
 
 function sellerOf(product: CatalogProduct): string {
@@ -55,6 +71,10 @@ export function Catalog() {
   const filters = catalogFiltersOf(params);
   const search = catalogQueryOf(filters).toString();
   const products = usePages(loadCatalogPage, search, { keyOf: (product) => product.public_id });
+  // a última contagem guarda o lugar, escondida, até a nova chegar
+  const [total] = useTracked(products.received, products.lastPage?.total);
+  const staleTotal = products.lastPage === undefined;
+  const [countRef, countBesideTitle] = useSameLine<HTMLParagraphElement>(!staleTotal);
   const interests = useInterestLookup();
   const auth = useAuth();
   const building = buildingOf(auth);
@@ -74,28 +94,37 @@ export function Catalog() {
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
       {!auth.user && !filters.q && <VisitorWelcome />}
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h1 className={`wrap-anywhere ${PAGE_TITLE_CLASSES}`}>
-            {filters.q ? `Resultados para “${filters.q}”` : "Produtos disponíveis"}
-          </h1>
-          {products.lastPage && (
-            <p className="text-lg text-stone-700">
-              {formatCount(products.lastPage.total, "produto", "produtos")}
-            </p>
-          )}
-        </div>
-        {building && (
-          <p title={building} className="mt-1 truncate text-lg text-stone-700">
-            Comprando para <span className="font-bold">{building}</span>
-          </p>
-        )}
-        <div className={FILTER_LAYOUT}>
-          <aside aria-label="Busca e filtros" className={FILTER_COLUMN}>
+        <div className={`${FILTER_LAYOUT} lg:grid-rows-[auto_1fr]`}>
+          <div className={LIST_TITLE}>
+            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <h1 className={`wrap-anywhere ${PAGE_TITLE_CLASSES}`}>
+                {filters.q ? `Resultados para “${filters.q}”` : "Produtos disponíveis"}
+              </h1>
+              {total !== null && (
+                <p
+                  ref={countRef}
+                  aria-hidden={staleTotal ? "true" : undefined}
+                  className={countClasses(staleTotal, countBesideTitle)}
+                >
+                  {formatCount(total, "produto", "produtos")}
+                </p>
+              )}
+            </div>
+            {building && (
+              <p title={building} className="mt-1 truncate text-lg text-stone-700">
+                Comprando para <span className="font-bold">{building}</span>
+              </p>
+            )}
+          </div>
+          <aside
+            aria-label="Busca e filtros"
+            className={`${FILTER_COLUMN} lg:row-start-1 lg:row-span-2 ${columnOffset(building)}`}
+          >
             {/* o visitante busca no cabeçalho a partir de 1024 px */}
             <ProductSearch className={auth.user ? "" : "lg:hidden"} />
             <CatalogControls filters={filters} onChange={changeFilters} />
           </aside>
-          <div className="min-w-0">
+          <div className="min-w-0 lg:col-start-2 lg:row-start-2">
             <FilterChips filters={filters} onChange={changeFilters} />
             {products.items.length > 0 && (
               <ul className="mt-6 space-y-4">
