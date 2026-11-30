@@ -3,14 +3,14 @@ import type { StepDirection, StepTransitionState } from "../hooks/useStepTransit
 import { Logo, LogoMark } from "./Logo";
 import { StepTransition } from "./StepTransition";
 
-const TITLE_CLASSES = "mb-8 text-center text-4xl font-extrabold text-balance";
+const TITLE_CLASSES = "mb-8 text-4xl font-extrabold text-balance";
 const STEP_COUNT = 3;
 const STEPS = Array.from({ length: STEP_COUNT }, (_, index) => index + 1);
 
 function StepIndicator({ step }: Readonly<{ step: number }>) {
   return (
     <div className="mt-10">
-      <p className="text-center text-lg font-bold text-lime-800">
+      <p className="text-lg font-bold text-lime-800">
         Passo {step} de {STEP_COUNT}
       </p>
       <div aria-hidden="true" className="mt-2 grid grid-cols-3 gap-2">
