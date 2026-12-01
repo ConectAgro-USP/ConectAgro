@@ -2,29 +2,11 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ProfileRead } from "../api/profiles";
 import { address } from "../test/address";
-import { anaAsBuyer, anaAsFarmer, fakeAuth, jsonResponse } from "../test/helpers";
-import { interestsResponse } from "../test/interests";
-import { renderAppInSession, renderVisitorApp, stubVisitorApi } from "../test/visitor";
+import { anaAsBuyer, anaAsFarmer, fakeAuth } from "../test/helpers";
+import { renderAppInSession, renderVisitorApp, stubApproval, withinHeader } from "../test/visitor";
 
 function openAs(url: string, user: ProfileRead) {
   return renderVisitorApp(url, {}, fakeAuth({ user }));
-}
-
-// a primeira leitura do perfil vem pendente, as seguintes aprovadas
-function stubApprovalOnSecondRead() {
-  const visitorApi = stubVisitorApi();
-  let reads = 0;
-  const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
-    const url = String(input);
-    if (url === "/api/profiles/me") {
-      reads += 1;
-      return jsonResponse(anaAsBuyer(reads === 1 ? "PENDENTE" : "APROVADO"));
-    }
-    if (url.startsWith("/api/interests/me")) return interestsResponse([]);
-    return visitorApi(input, init);
-  });
-  vi.stubGlobal("fetch", fetchMock);
-  return () => fetchMock.mock.calls.filter(([url]) => url === "/api/profiles/me");
 }
 
 describe("link status page", () => {
@@ -66,13 +48,12 @@ describe("link status page", () => {
   });
 
   it("opening /perfil refreshes the link status and unlocks pages", async () => {
-    const profileReads = stubApprovalOnSecondRead();
+    const { profileReads } = stubApproval();
     renderAppInSession("/perfil");
 
     expect(await screen.findByRole("heading", { name: "Meu perfil" })).toBeVisible();
     await waitFor(() => expect(profileReads()).toHaveLength(2));
-    const banner = within(screen.getByRole("banner"));
-    await userEvent.click(banner.getByRole("link", { name: "Interesses" }));
+    await userEvent.click(withinHeader().getByRole("link", { name: "Interesses" }));
 
     expect(await screen.findByRole("heading", { name: "Meus interesses" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Aguardando aprovação" })).toBeNull();

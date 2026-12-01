@@ -11,34 +11,10 @@ import {
   stubSilentApi,
   villageVilaVerdeMatch,
 } from "../test/helpers";
-import { interestsResponse } from "../test/interests";
-import { renderAppInSession, stubVisitorApi, withinHeader } from "../test/visitor";
+import { renderAppInSession, stubApproval, stubVisitorApi, withinHeader } from "../test/visitor";
 
 const WAITING = "Aguardando aprovação";
 const MENU = { name: "Menu principal" };
-
-// a primeira leitura do perfil vem pendente, a segunda espera a aprovação
-function stubHeldApproval() {
-  const visitorApi = stubVisitorApi();
-  let approve!: () => void;
-  const approved = new Promise<void>((resolve) => {
-    approve = resolve;
-  });
-  let reads = 0;
-  const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
-    const url = String(input);
-    if (url === "/api/profiles/me") {
-      reads += 1;
-      if (reads === 1) return jsonResponse(anaAsBuyer("PENDENTE"));
-      await approved;
-      return jsonResponse(anaAsBuyer("APROVADO"));
-    }
-    if (url.startsWith("/api/interests/me")) return interestsResponse([]);
-    return visitorApi(input, init);
-  });
-  vi.stubGlobal("fetch", fetchMock);
-  return approve;
-}
 
 // o servidor guarda o vínculo, e o pedido novo o deixa pendente
 function stubLinkRequest() {
@@ -58,7 +34,7 @@ function stubLinkRequest() {
 
 describe("frame follows the link status at the same address", () => {
   it("pending resident gets the app header once the manager approves", async () => {
-    const approve = stubHeldApproval();
+    const { approve } = stubApproval({ held: true });
     renderAppInSession("/interesses");
     expect(await screen.findByRole("heading", { level: 1, name: WAITING })).toBeVisible();
     expect(screen.queryByRole("banner")).not.toBeInTheDocument();

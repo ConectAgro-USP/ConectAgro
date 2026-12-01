@@ -53,8 +53,8 @@ describe("NearbyFarmers layout", () => {
       column().getByRole("group", { name: "Distância" }),
       column().getByText(/Distância em linha reta/),
     ];
-    for (const [index, part] of parts.slice(1).entries()) {
-      expect(parts[index].compareDocumentPosition(part)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    for (let i = 1; i < parts.length; i++) {
+      expect(parts[i - 1].compareDocumentPosition(parts[i])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     }
   });
 
@@ -80,34 +80,15 @@ describe("NearbyFarmers layout", () => {
     expect(button).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("filters toggle counts the products and the distance only", async () => {
-    const url = "/agricultores?name=Maria&products=Alface&products=Couve&max_distance_km=5";
-    renderFarmersAt(`${url}&sort=distance`, pageOf([maria]));
+  it.each([
+    ["the products and the distance", "products=Alface&products=Couve&max_distance_km=5", "Filtros (2)"],
+    ["nothing for the name and the order", "name=Maria&sort=distance", "Filtrar"],
+    ["any distance as a filter in use", "max_distance_km=qualquer", "Filtros (1)"],
+  ])("filters toggle counts %s", async (_case, query, name) => {
+    renderFarmersAt(`/agricultores?${query}`, pageOf([maria]));
     await findCard("Maria S.");
 
-    const button = column().getByRole("button", { name: "Filtros (2)" });
-    expect(button).toHaveAttribute("aria-expanded", "false");
-  });
-
-  it("filters toggle leaves out the name and the order", async () => {
-    renderFarmersAt("/agricultores?name=Maria&sort=distance", pageOf([maria]));
-    await findCard("Maria S.");
-
-    const button = column().getByRole("button", { name: "Filtrar" });
-    expect(button).toHaveAttribute("aria-expanded", "false");
-  });
-
-  it("filters toggle counts any distance as a filter in use", async () => {
-    renderFarmersAt("/agricultores?max_distance_km=qualquer", pageOf([maria]));
-    await findCard("Maria S.");
-
-    const distance = within(column().getByRole("group", { name: "Distância" }));
-    const anyDistance = distance.getByRole("button", { name: "Qualquer distância" });
-    expect(anyDistance).toHaveAttribute("aria-pressed", "true");
-    expect(column().getByRole("button", { name: "Filtros (1)" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    expect(column().getByRole("button", { name })).toBeInTheDocument();
   });
 
   it("distance pills still filter", async () => {

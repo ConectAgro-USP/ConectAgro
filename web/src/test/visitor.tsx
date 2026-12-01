@@ -7,6 +7,7 @@ import { AuthProvider } from "../auth/AuthProvider";
 import { feijao } from "./catalog";
 import { pageOf } from "./farmers";
 import { anaAsBuyer, fakeAuth, jsonResponse, renderWithAuth } from "./helpers";
+import { interestsResponse } from "./interests";
 import { emptyReviews, sampleProduct } from "./productDetail";
 import { Address } from "./RouterProbe";
 
@@ -72,6 +73,31 @@ export function openAsResident(url: string, status: LinkStatus) {
 
 export function withinHeader() {
   return within(screen.getByRole("banner"));
+}
+
+// o perfil vem pendente na primeira leitura e aprovado nas outras
+export function stubApproval({ held = false } = {}) {
+  const visitorApi = stubVisitorApi();
+  let approve!: () => void;
+  const approved = new Promise<void>((resolve) => {
+    approve = resolve;
+  });
+  if (!held) approve();
+  let reads = 0;
+  const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+    const url = String(input);
+    if (url === "/api/profiles/me") {
+      reads += 1;
+      if (reads === 1) return jsonResponse(anaAsBuyer("PENDENTE"));
+      await approved;
+      return jsonResponse(anaAsBuyer("APROVADO"));
+    }
+    if (url.startsWith("/api/interests/me")) return interestsResponse([]);
+    return visitorApi(input, init);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const profileReads = () => fetchMock.mock.calls.filter(([url]) => url === "/api/profiles/me");
+  return { approve, profileReads };
 }
 
 // o AuthProvider lê o perfil da API, como no navegador

@@ -25,11 +25,11 @@ export const feijao: CatalogProduct = {
 
 export const couve: CatalogProduct = { ...feijao, public_id: "produto-2", name: "Couve" };
 
-// cada resposta vai para um pedido, e os que sobram recebem uma lista vazia
-export function renderCatalog(url: string, ...responses: Response[]) {
+// cada resposta vai para um pedido, pendente ou não, e os outros vêm vazios
+export function renderCatalog(url: string, ...answers: (Response | Promise<Response>)[]) {
   const fetchMock = vi.fn<typeof fetch>(async () => pageOf([]));
-  for (const response of responses) {
-    fetchMock.mockResolvedValueOnce(response);
+  for (const answer of answers) {
+    fetchMock.mockReturnValueOnce(Promise.resolve(answer));
   }
   vi.stubGlobal("fetch", fetchMock);
   answerMyInterests();

@@ -31,8 +31,7 @@ describe("Catalog layout", () => {
 
   it("keeps the last count in the title row, hidden, while the next page loads", async () => {
     const next = deferred();
-    const fetchMock = renderCatalog("/", pageOf([feijao]));
-    fetchMock.mockReturnValueOnce(next.promise);
+    renderCatalog("/", pageOf([feijao]), next.promise);
     await screen.findByText("1 produto");
 
     const sort = column().getByRole("combobox", { name: "Ordenar por" });
@@ -46,8 +45,7 @@ describe("Catalog layout", () => {
 
   it("keeps the last count hidden while a search from the column loads", async () => {
     const next = deferred();
-    const fetchMock = renderCatalog("/", pageOf([feijao]));
-    fetchMock.mockReturnValueOnce(next.promise);
+    renderCatalog("/", pageOf([feijao]), next.promise);
     await screen.findByText("1 produto");
 
     const box = column().getByRole("searchbox", { name: "Buscar produto" });

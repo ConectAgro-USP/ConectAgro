@@ -18,8 +18,7 @@ function sortBy(label: string) {
 // as respostas vão para os primeiros pedidos, e o seguinte fica esperando
 async function renderHeld(...answers: Response[]): Promise<Held> {
   const next = deferred();
-  const fetchMock = renderCatalog("/", ...answers);
-  fetchMock.mockReturnValueOnce(next.promise);
+  renderCatalog("/", ...answers, next.promise);
   await screen.findByRole("link", { name: "Feijão carioca" });
   return next;
 }
