@@ -12,6 +12,7 @@ import {
   villageVilaVerde,
   villageVilaVerdeMatch,
 } from "../test/helpers";
+import { conclude } from "../test/profileSetup";
 import { ProfileSetup } from "./ProfileSetup";
 
 const CNPJ = "50.673.649/0001-44";
@@ -40,10 +41,6 @@ async function chooseBuyerByCnpj() {
 
 async function fillIn(label: string, text: string) {
   await userEvent.type(screen.getByLabelText(label), text);
-}
-
-function conclude() {
-  return userEvent.click(screen.getByRole("button", { name: "Concluir cadastro" }));
 }
 
 describe("ProfileSetup", () => {
@@ -253,7 +250,7 @@ describe("ProfileSetup", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("creates the buyer profile after the building is confirmed", async () => {
+  it("creates the buyer profile with the only building found", async () => {
     const buyer: ProfileRead = { ...ana, profile_type: "buyer" };
     const fetchMock = stubFetch(jsonResponse([villageVilaVerdeMatch]), jsonResponse(buyer, 201));
     const auth = renderSetup();
@@ -264,7 +261,7 @@ describe("ProfileSetup", () => {
     await fillIn("CPF", "52998224725");
     await fillIn("Bloco (opcional)", "B");
     await fillIn("Apartamento", "42");
-    await userEvent.click(await screen.findByLabelText("Este é o seu condomínio?"));
+    await screen.findByText("Cond. Village Vila Verde");
     await conclude();
 
     await waitFor(() => expect(auth.saveProfile).toHaveBeenCalledOnce());
@@ -341,8 +338,9 @@ describe("ProfileSetup", () => {
     expect(screen.queryByText(/Síndico/)).not.toBeInTheDocument();
   });
 
-  it("does not create the buyer profile before the building is confirmed", async () => {
-    const fetchMock = stubFetch(jsonResponse([villageVilaVerdeMatch]));
+  it("does not create the buyer profile while the building is still being searched", async () => {
+    const fetchMock = stubFetch();
+    fetchMock.mockReturnValueOnce(new Promise<Response>(() => {}));
     renderSetup();
     await chooseBuyerByCnpj();
 
@@ -350,7 +348,6 @@ describe("ProfileSetup", () => {
     await fillIn("CNPJ do Prédio", CNPJ);
     await fillIn("CPF", "52998224725");
     await fillIn("Apartamento", "42");
-    expect(await screen.findByLabelText("Este é o seu condomínio?")).toBeInvalid();
     await conclude();
 
     expect(fetchMock).toHaveBeenCalledOnce();

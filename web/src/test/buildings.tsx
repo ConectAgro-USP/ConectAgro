@@ -25,7 +25,3 @@ export function searchByCnpj() {
 export function searchByName() {
   return userEvent.click(screen.getByRole("radio", { name: "Pelo nome" }));
 }
-
-export function confirmBuilding() {
-  return userEvent.click(screen.getByLabelText("Este é o seu condomínio?"));
-}

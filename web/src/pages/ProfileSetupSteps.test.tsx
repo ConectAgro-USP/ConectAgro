@@ -111,7 +111,7 @@ describe("profile setup steps", () => {
     await fillIn("CNPJ do Prédio", "50.673.649/0001-44");
     await fillIn("CPF", "52998224725");
     await fillIn("Apartamento", "42");
-    await userEvent.click(await screen.findByLabelText("Este é o seu condomínio?"));
+    await screen.findByText("Cond. Village Vila Verde");
     await click("Concluir cadastro");
 
     await waitFor(() => expect(address()).toBe("/vinculo"));

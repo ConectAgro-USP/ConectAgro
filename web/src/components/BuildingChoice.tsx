@@ -23,7 +23,7 @@ const CHOICE_CLASSES =
 interface BuildingChoiceProps {
   buildings: ApartmentMatch[];
   mode: SearchMode;
-  onChoose: (building: ApartmentMatch | null) => void;
+  onChoose: (building: ApartmentMatch) => void;
 }
 
 export function BuildingChoice({ buildings, mode, onChoose }: Readonly<BuildingChoiceProps>) {
@@ -32,21 +32,7 @@ export function BuildingChoice({ buildings, mode, onChoose }: Readonly<BuildingC
   }
 
   if (buildings.length === 1) {
-    const building = buildings[0];
-    return (
-      <>
-        <BuildingCard building={building} showZipCode />
-        <label className="flex items-center gap-3 font-bold">
-          <input
-            type="checkbox"
-            required
-            className="size-7 accent-lime-800"
-            onChange={(event) => onChoose(event.target.checked ? building : null)}
-          />
-          Este é o seu condomínio?
-        </label>
-      </>
-    );
+    return <BuildingCard building={buildings[0]} showZipCode />;
   }
 
   return (

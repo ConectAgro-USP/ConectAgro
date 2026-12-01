@@ -54,7 +54,8 @@ describe("RejectedLink", () => {
     expect(screen.getByLabelText("CNPJ do Prédio")).toHaveValue("50673649000144");
     expect(screen.getByLabelText("Bloco (opcional)")).toHaveValue("B");
     expect(screen.getByLabelText("Apartamento")).toHaveValue("42");
-    await userEvent.click(await screen.findByLabelText("Este é o seu condomínio?"));
+    await screen.findByText("Cond. Village Vila Verde");
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Pedir vínculo" }));
 
     await waitFor(() => expect(auth.saveProfile).toHaveBeenCalledOnce());
@@ -84,11 +85,10 @@ describe("RejectedLink", () => {
     await userEvent.clear(unit);
     await userEvent.type(unit, "101");
     await userEvent.type(cnpj, "60.701.190/0001-04");
-    await userEvent.click(await screen.findByLabelText("Este é o seu condomínio?"));
+    await screen.findByText("Edifício Bauru");
     await userEvent.click(screen.getByRole("button", { name: "Pedir vínculo" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
-    expect(screen.getByText("Edifício Bauru")).toBeInTheDocument();
     expect(sentBody(fetchMock, 2)).toEqual({
       apartment_public_id: bauru.public_id,
       block: null,
@@ -111,10 +111,23 @@ describe("RejectedLink", () => {
     fetchMock.mockReturnValueOnce(new Promise<Response>(() => {}));
     renderWithAuth(<RejectedLink />, fakeAuth({ user: anaAsBuyer("RECUSADO") }));
 
-    await userEvent.click(await screen.findByLabelText("Este é o seu condomínio?"));
+    await screen.findByText("Cond. Village Vila Verde");
     await userEvent.click(screen.getByRole("button", { name: "Pedir vínculo" }));
 
     expect(screen.getByRole("button", { name: "Pedir vínculo" })).toBeDisabled();
+  });
+
+  it("asks again only from the button, never from Enter in the search", async () => {
+    stubFetch(jsonResponse([villageVilaVerdeMatch]), jsonResponse(anaAsBuyer("PENDENTE")));
+    const auth = fakeAuth({ user: anaAsBuyer("RECUSADO") });
+    renderWithAuth(<RejectedLink />, auth);
+    await screen.findByText("Cond. Village Vila Verde");
+
+    await userEvent.type(screen.getByLabelText("CNPJ do Prédio"), "{Enter}");
+    expect(auth.saveProfile).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Pedir vínculo" }));
+
+    await waitFor(() => expect(auth.saveProfile).toHaveBeenCalledOnce());
   });
 
   it("offers the way back home in place of the logout", async () => {

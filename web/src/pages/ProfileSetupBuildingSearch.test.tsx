@@ -1,8 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import {
   edificioBauru,
-  confirmBuilding,
   NAME_SEARCH_WAIT,
   searchByCnpj,
   searchByName,
@@ -10,32 +8,15 @@ import {
 } from "../test/buildings";
 import {
   ana,
-  fakeAuth,
   jsonResponse,
-  renderWithAuth,
   sentBody,
   stubFetch,
   villageVilaVerdeMatch,
 } from "../test/helpers";
-import { ProfileSetup } from "./ProfileSetup";
-
-async function openBuyerForm() {
-  const auth = fakeAuth({ user: ana });
-  renderWithAuth(<ProfileSetup />, auth);
-  await userEvent.click(screen.getByText("Quero comprar"));
-  await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
-  await typeInto("Celular", "11944644502");
-  await typeInto("CPF", "52998224725");
-  await typeInto("Apartamento", "42");
-  return auth;
-}
-
-function conclude() {
-  return userEvent.click(screen.getByRole("button", { name: "Concluir cadastro" }));
-}
+import { conclude, openBuyerForm } from "../test/profileSetup";
 
 describe("building search on sign-up", () => {
-  it("finds the building by name with its address and CEP", async () => {
+  it("sends the only building found by name, shown with its address and CEP", async () => {
     const fetchMock = stubFetch(
       jsonResponse([villageVilaVerdeMatch]),
       jsonResponse({ ...ana, profile_type: "buyer" }, 201),
@@ -45,7 +26,7 @@ describe("building search on sign-up", () => {
     await typeInto("Nome do prédio", " vila verde");
     expect(await screen.findByText("CEP 09450-000", {}, NAME_SEARCH_WAIT)).toBeInTheDocument();
     expect(screen.getByText(/^Rua Quatro, 251/)).toBeInTheDocument();
-    await confirmBuilding();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     await conclude();
 
     await waitFor(() => expect(auth.saveProfile).toHaveBeenCalledOnce());
@@ -77,8 +58,7 @@ describe("building search on sign-up", () => {
     await searchByCnpj();
     await typeInto("CNPJ do Prédio", "60.701.190/0001-04");
 
-    expect(await screen.findByLabelText("Este é o seu condomínio?")).toBeInTheDocument();
-    expect(screen.getByText("Edifício Bauru")).toBeInTheDocument();
+    expect(await screen.findByText("Edifício Bauru")).toBeInTheDocument();
     expect(fetchMock.mock.calls[0][0]).toBe("/api/apartments?cnpj=60.701.190%2F0001-04");
   });
 
@@ -119,20 +99,25 @@ describe("building search on sign-up", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
-  it("forgets the confirmed building when the search changes", async () => {
-    const fetchMock = stubFetch(jsonResponse([villageVilaVerdeMatch]));
+  it("sends only the building on screen when the search mode changes", async () => {
+    const fetchMock = stubFetch(
+      jsonResponse([villageVilaVerdeMatch]),
+      jsonResponse({ ...ana, profile_type: "buyer" }, 201),
+    );
     const auth = await openBuyerForm();
     await typeInto("Nome do prédio", "Village");
-    await screen.findByLabelText("Este é o seu condomínio?", {}, NAME_SEARCH_WAIT);
-    await confirmBuilding();
+    await screen.findByText("CEP 09450-000", {}, NAME_SEARCH_WAIT);
 
     await searchByCnpj();
-    expect(screen.queryByLabelText("Este é o seu condomínio?")).not.toBeInTheDocument();
+    expect(screen.queryByText("CEP 09450-000")).not.toBeInTheDocument();
+    await conclude();
+    expect(auth.saveProfile).not.toHaveBeenCalled();
+
     await searchByName();
     await conclude();
-
-    expect(screen.getByLabelText("Este é o seu condomínio?")).not.toBeChecked();
-    expect(fetchMock).toHaveBeenCalledOnce();
-    expect(auth.saveProfile).not.toHaveBeenCalled();
+    await waitFor(() => expect(auth.saveProfile).toHaveBeenCalledOnce());
+    expect(sentBody(fetchMock, 1)).toMatchObject({
+      apartment_public_id: villageVilaVerdeMatch.public_id,
+    });
   });
 });

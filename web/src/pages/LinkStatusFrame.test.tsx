@@ -77,7 +77,7 @@ describe("frame follows the link status at the same address", () => {
     expect(refused).toBeVisible();
     expect(withinHeader().getByRole("navigation", MENU)).toBeInTheDocument();
 
-    await userEvent.click(await screen.findByLabelText("Este é o seu condomínio?"));
+    await screen.findByText("Cond. Village Vila Verde");
     await userEvent.click(screen.getByRole("button", { name: "Pedir vínculo" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: WAITING })).toBeVisible();

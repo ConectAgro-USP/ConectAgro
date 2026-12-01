@@ -1,12 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  confirmBuilding,
-  edificioBauru,
-  NAME_SEARCH_WAIT,
-  searchByCnpj,
-  typeInto,
-} from "../test/buildings";
+import { edificioBauru, NAME_SEARCH_WAIT, searchByCnpj, typeInto } from "../test/buildings";
 import {
   anaAsBuyer,
   fakeAuth,
@@ -15,6 +9,7 @@ import {
   savedUser,
   sentBody,
   stubFetch,
+  villageVilaVerdeMatch,
 } from "../test/helpers";
 import { PendingLink } from "./BuildingLink";
 
@@ -49,8 +44,7 @@ describe("switching building while pending", () => {
     const auth = await openSwitch();
 
     await typeInto("Nome do prédio", "Bauru");
-    await screen.findByLabelText("Este é o seu condomínio?", {}, NAME_SEARCH_WAIT);
-    await confirmBuilding();
+    await screen.findByText("Edifício Bauru", {}, NAME_SEARCH_WAIT);
     await askLink();
 
     expect(await screen.findByRole("heading", { name: PENDING_TITLE })).toBeInTheDocument();
@@ -72,8 +66,7 @@ describe("switching building while pending", () => {
 
     await searchByCnpj();
     await typeInto("CNPJ do Prédio", "60.701.190/0001-04");
-    await screen.findByLabelText("Este é o seu condomínio?");
-    await confirmBuilding();
+    await screen.findByText("Edifício Bauru");
     await askLink();
 
     await waitFor(() => expect(auth.saveProfile).toHaveBeenCalledOnce());
@@ -100,20 +93,19 @@ describe("switching building while pending", () => {
     await openSwitch();
 
     await typeInto("Nome do prédio", "Bauru");
-    await screen.findByLabelText("Este é o seu condomínio?", {}, NAME_SEARCH_WAIT);
-    await confirmBuilding();
+    await screen.findByText("Edifício Bauru", {}, NAME_SEARCH_WAIT);
     await askLink();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Prédio não encontrado");
     expect(screen.getByRole("heading", { name: "Trocar de prédio" })).toBeInTheDocument();
   });
 
-  it("does not ask for a building that was not confirmed", async () => {
-    const fetchMock = stubFetch(jsonResponse([edificioBauru]));
+  it("does not ask for a building while several are found and none is picked", async () => {
+    const fetchMock = stubFetch(jsonResponse([villageVilaVerdeMatch, edificioBauru]));
     const auth = await openSwitch();
 
-    await typeInto("Nome do prédio", "Bauru");
-    await screen.findByLabelText("Este é o seu condomínio?", {}, NAME_SEARCH_WAIT);
+    await typeInto("Nome do prédio", "Edif");
+    await screen.findByRole("group", { name: "Qual destes é o seu prédio?" }, NAME_SEARCH_WAIT);
     await askLink();
 
     expect(fetchMock).toHaveBeenCalledOnce();
