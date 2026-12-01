@@ -8,8 +8,14 @@ export interface Reviewable {
   purchase_public_id: string;
   farmer_public_id: string;
   farmer_short_name: string;
+  farmer_picture_url: string | null;
   delivered_at: string | null;
   product_names: string[];
+}
+
+// a mesma compra tem uma avaliação para cada agricultor
+export function reviewableKey(reviewable: Reviewable): string {
+  return `${reviewable.purchase_public_id}/${reviewable.farmer_public_id}`;
 }
 
 export interface ReviewCreate {
@@ -29,6 +35,7 @@ export interface Review extends ReviewCreate {
 
 export interface AuthoredReview extends Review {
   farmer_short_name: string;
+  farmer_picture_url: string | null;
 }
 
 // a API não diz quem avaliou, para o agricultor não saber quem compra de quem
@@ -38,10 +45,16 @@ export interface ReceivedReview extends ReviewCreate {
   updated_at: string | null;
 }
 
+// a entrega da avaliação, sem data se a compra ainda não fechou
+export type OwnReceivedReview = ReceivedReview & {
+  product_names: string[];
+  delivered_at: string | null;
+};
+
 export interface ReceivedReviews {
   average_rating: number | null;
   reviews_count: number;
-  reviews: ReceivedReview[];
+  reviews: OwnReceivedReview[];
 }
 
 export function listReceivedReviews(): Promise<ReceivedReviews> {

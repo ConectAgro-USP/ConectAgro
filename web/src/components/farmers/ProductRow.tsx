@@ -11,7 +11,7 @@ import { ProductPicture } from "../ProductPicture";
 import { CARD_SURFACE } from "../surface";
 import { FarmerRating } from "./FarmerRating";
 
-const PICTURE_CLASSES = "m-3 w-24 shrink-0 rounded-2xl sm:m-4 sm:w-40";
+const PICTURE_CLASSES = "w-28 shrink-0 sm:w-40";
 const NAME_LINK_CLASSES =
   "rounded text-lime-800 underline focus-visible:outline-2 focus-visible:outline-lime-800";
 const MARK_CLASSES =
@@ -76,17 +76,39 @@ function InterestMark({ interest, unit }: Readonly<{ interest: Interest; unit: s
   );
 }
 
+function ProductDetails({ product }: Readonly<{ product: FarmerProduct }>) {
+  return (
+    <>
+      {product.description && (
+        <p className="line-clamp-2 break-words text-stone-600">{product.description}</p>
+      )}
+      <p className="text-stone-600">
+        {formatStock(product.quantity, product.unit)} · Vence{" "}
+        <span className="tabular-nums">{formatFullDate(product.expiration_date)}</span>
+      </p>
+    </>
+  );
+}
+
 interface ProductRowProps {
   product: FarmerProduct;
   seller?: string;
   rating?: ComponentProps<typeof FarmerRating>;
   interest?: Interest;
+  // a lista do agricultor mostra também a descrição e o estoque
+  details?: boolean;
 }
 
-export function ProductRow({ product, seller, rating, interest }: Readonly<ProductRowProps>) {
+export function ProductRow({
+  product,
+  seller,
+  rating,
+  interest,
+  details = false,
+}: Readonly<ProductRowProps>) {
   return (
     <li className={`flex overflow-hidden text-left ${CARD_SURFACE}`}>
-      <ProductPicture url={product.picture_url} className={PICTURE_CLASSES} />
+      <ProductPicture url={product.picture_url} className={PICTURE_CLASSES} fill />
       <div className="flex min-w-0 flex-1 flex-col sm:flex-row">
         <div className="min-w-0 flex-1 px-4 pt-3 sm:px-6 sm:py-5">
           <h3 className="text-xl font-bold break-words">
@@ -101,13 +123,7 @@ export function ProductRow({ product, seller, rating, interest }: Readonly<Produ
             </p>
           )}
           {rating && <FarmerRating {...rating} />}
-          {product.description && (
-            <p className="line-clamp-2 break-words text-stone-600">{product.description}</p>
-          )}
-          <p className="text-stone-600">
-            {formatStock(product.quantity, product.unit)} · Vence{" "}
-            <span className="tabular-nums">{formatFullDate(product.expiration_date)}</span>
-          </p>
+          {details && <ProductDetails product={product} />}
           {interest && <InterestMark interest={interest} unit={product.unit} />}
         </div>
         <div className={PRICE_CLASSES}>

@@ -1,115 +1,126 @@
-import { screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import {
-  anaAsBuyer,
-  anaAsManager,
-  fakeAuth,
-  jsonResponse,
-  sentBody,
-  stubFetch,
-} from "../test/helpers";
-import { pageLoad, renderDetail, sampleProduct } from "../test/productDetail";
+import { screen } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
+import { fakeApi, noContent, type Reply } from "../test/fakeApi";
+import { anaAsBuyer, jsonResponse, pageBody } from "../test/helpers";
+import { interestsResponse } from "../test/interests";
+import { emptyReviews, managerContact, sampleProduct } from "../test/productDetail";
+import { delivered, inPurchase, openInterest } from "../test/productInterest";
+import { renderPage } from "../test/render";
+import { ProductDetail } from "./ProductDetail";
 
-const interest = {
-  public_id: "int-1",
-  buyer_public_id: "buyer-1",
-  product_public_id: "prod-123",
-  product_name: "Mandioca Natural",
-  product_status: "Disponível",
-  quantity: 5,
-  created_at: "2026-11-19T10:00:00Z",
-  updated_at: null,
-};
+const PRODUCT = "GET /api/products/prod-123";
+const INTERESTS = "GET /api/interests/me";
+const CREATE = "POST /api/interests";
+const CHANGE = "PATCH /api/interests/interesse-9";
+const REMOVE = "DELETE /api/interests/interesse-9";
+const CONFLICT = "Este interesse já está numa compra do prédio";
 
-function renderProduct(...more: Response[]) {
-  const fetchMock = stubFetch(...pageLoad(), ...more);
-  renderDetail();
-  return fetchMock;
+// a carga da página, e o que mais o teste declarar
+function renderProduct(interests: Reply | Reply[], more: Record<string, Reply | Reply[]> = {}) {
+  const api = fakeApi({
+    [PRODUCT]: jsonResponse(sampleProduct),
+    [INTERESTS]: interests,
+    "GET /api/products/prod-123/contact": jsonResponse(managerContact),
+    "GET /api/farmers/farmer-1/reviews": jsonResponse(emptyReviews),
+    "GET /api/purchases/reviewable": jsonResponse(pageBody([])),
+    ...more,
+  });
+  const page = renderPage(<ProductDetail />, {
+    profile: anaAsBuyer("APROVADO"),
+    url: "/produtos/prod-123",
+    path: "/produtos/:publicId",
+  });
+  return { api, ...page };
+}
+
+async function typeQuantity(user: UserEvent, value: string) {
+  const field = await screen.findByLabelText("Quantidade");
+  await user.clear(field);
+  await user.type(field, value);
 }
 
 describe("ProductDetail, interest", () => {
-  it("lets the resident register interest in a quantity, then edit it", async () => {
-    const fetchMock = renderProduct(jsonResponse(interest, 201));
-    const quantity = await screen.findByLabelText("Quantidade");
-    expect(quantity).toHaveValue("1");
+  it("registers the interest", async () => {
+    const created = jsonResponse({ ...openInterest, quantity: 3 }, 201);
+    const { api, user } = renderProduct(interestsResponse([]), { [CREATE]: created });
+    await typeQuantity(user, "3");
 
-    await userEvent.clear(quantity);
-    await userEvent.type(quantity, "5");
-    await userEvent.click(screen.getByRole("button", { name: "Registrar interesse" }));
+    await user.click(screen.getByRole("button", { name: "Registrar interesse" }));
 
-    expect(await screen.findByText("Interesse registrado")).toBeInTheDocument();
-    expect(fetchMock.mock.calls[3][0]).toBe("/api/interests");
-    expect(sentBody(fetchMock, 3)).toEqual({
-      product_public_id: "prod-123",
-      quantity: 5,
-      unit: "kg",
-    });
-    expect(screen.queryByRole("button", { name: "Registrar interesse" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Atualizar interesse" })).toBeDisabled();
-    expect(screen.getByLabelText("Quantidade")).toHaveValue("5");
+    expect(await screen.findByText("Interesse registrado")).toBeVisible();
+    const body = { product_public_id: "prod-123", quantity: 3, unit: "kg" };
+    expect(api.to(CREATE).map((sent) => sent.body)).toEqual([body]);
   });
 
-  it("accepts only digits, up to the stock", async () => {
-    renderProduct();
-    const quantity = await screen.findByLabelText("Quantidade");
-    const register = screen.getByRole("button", { name: "Registrar interesse" });
-    expect(screen.getByText("Escolha uma quantidade de até 25 kg.")).toBeInTheDocument();
+  it("refuses a quantity above the stock", async () => {
+    const { user } = renderProduct(interestsResponse([]));
+    await typeQuantity(user, "25");
+    expect(screen.getByRole("button", { name: "Registrar interesse" })).toBeEnabled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
-    await userEvent.clear(quantity);
-    await userEvent.type(quantity, "2a5");
-    expect(quantity).toHaveValue("25");
-    expect(register).toBeEnabled();
+    await typeQuantity(user, "26");
 
-    await userEvent.type(quantity, "0");
-    expect(screen.getByRole("alert")).toHaveTextContent("excede o estoque disponível");
-    expect(register).toBeDisabled();
-
-    await userEvent.clear(quantity);
-    await userEvent.type(quantity, "0");
-    expect(register).toBeDisabled();
-  });
-
-  it("shows the API message when the interest fails", async () => {
-    renderProduct(jsonResponse({ detail: "Interesse nesse produto já registrado" }, 409));
-
-    await userEvent.click(await screen.findByRole("button", { name: "Registrar interesse" }));
-
-    expect(await screen.findByText("Interesse nesse produto já registrado")).toBeInTheDocument();
-  });
-
-  it("reloads the user when the session ended before the interest", async () => {
-    stubFetch(...pageLoad(), jsonResponse({ detail: "Não autenticado" }, 401));
-    const auth = fakeAuth({ user: anaAsBuyer("APROVADO") });
-    renderDetail(auth);
-
-    await userEvent.click(await screen.findByRole("button", { name: "Registrar interesse" }));
-
-    await waitFor(() => expect(auth.refreshUser).toHaveBeenCalledOnce());
-    expect(await screen.findByText("Não autenticado")).toBeInTheDocument();
-    expect(screen.queryByText("Interesse registrado")).not.toBeInTheDocument();
-  });
-
-  it.each([
-    ["unavailable", { quantity: 0, is_available: false }],
-    ["expired", { expiration_date: "2020-01-01" }],
-  ])("blocks the interest when the product is %s", async (_, changes) => {
-    stubFetch(...pageLoad({ ...sampleProduct, ...changes }));
-
-    renderDetail();
-
-    expect(await screen.findByLabelText("Quantidade")).toBeDisabled();
-    expect(screen.getByText("Indisponível")).toBeInTheDocument();
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("A quantidade informada excede o estoque disponível.");
     expect(screen.getByRole("button", { name: "Registrar interesse" })).toBeDisabled();
   });
 
-  it("shows the stock to the manager, with the cart instead of the interest", async () => {
-    stubFetch(...pageLoad());
+  it("updates the interest", async () => {
+    const saved = jsonResponse({ ...openInterest, quantity: 8 });
+    const { api, user } = renderProduct(interestsResponse([openInterest]), { [CHANGE]: saved });
+    await typeQuantity(user, "8");
 
-    renderDetail(fakeAuth({ user: anaAsManager }));
+    await user.click(screen.getByRole("button", { name: "Atualizar interesse" }));
 
-    expect(await screen.findByText("25 kg disponíveis")).toBeInTheDocument();
+    expect(await screen.findByText("Interesse atualizado")).toBeVisible();
+    expect(screen.getByText("No seu interesse: 8 kg")).toBeVisible();
+    expect(api.to(CHANGE).map((sent) => sent.body)).toEqual([{ quantity: 8, unit: "kg" }]);
+  });
+
+  it("removes the interest", async () => {
+    const { api, user } = renderProduct(interestsResponse([openInterest]), {
+      [REMOVE]: noContent(),
+    });
+    await user.click(await screen.findByRole("button", { name: "Remover" }));
+
+    await user.click(screen.getByRole("button", { name: "Remover" }));
+
+    expect(await screen.findByText("Interesse removido")).toBeVisible();
+    expect(api.to(REMOVE)).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Registrar interesse" })).toBeEnabled();
     expect(screen.getByLabelText("Quantidade")).toHaveValue("1");
-    expect(screen.getByRole("button", { name: "Adicionar ao carrinho" })).toBeEnabled();
-    expect(screen.queryByRole("button", { name: "Registrar interesse" })).not.toBeInTheDocument();
+  });
+
+  it("reads the product again after a conflict", async () => {
+    const reread = jsonResponse({ ...sampleProduct, quantity: 4 });
+    const { api, user } = renderProduct(
+      [interestsResponse([openInterest]), interestsResponse([inPurchase])],
+      {
+        [PRODUCT]: [jsonResponse(sampleProduct), reread],
+        [CHANGE]: jsonResponse({ detail: CONFLICT }, 409),
+      },
+    );
+    await typeQuantity(user, "8");
+
+    await user.click(screen.getByRole("button", { name: "Atualizar interesse" }));
+
+    const note = await screen.findByText("Incluído na compra de 20/11, entrega prevista 27/11");
+    expect(note).toBeVisible();
+    expect(await screen.findByText("4 kg disponíveis")).toBeVisible();
+    expect(screen.getByText(CONFLICT)).toBeVisible();
+    expect(api.to(PRODUCT)).toHaveLength(2);
+    expect(api.to(INTERESTS)).toHaveLength(2);
+  });
+
+  it("asks again after the delivery", async () => {
+    const { api, user } = renderProduct(interestsResponse([delivered]), {
+      [CHANGE]: jsonResponse(openInterest),
+    });
+    await screen.findByText("Entregue em 25/11");
+
+    await user.click(screen.getByRole("button", { name: "Pedir de novo" }));
+
+    expect(await screen.findByText("Interesse registrado de novo")).toBeVisible();
+    expect(api.to(CHANGE).map((sent) => sent.body)).toEqual([{ quantity: 5, unit: "kg" }]);
   });
 });

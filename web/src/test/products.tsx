@@ -1,16 +1,7 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { MyProduct, MyProductCounts } from "../api/products";
-import { recount } from "../components/products/productState";
-import { MyProducts } from "../pages/MyProducts";
-import {
-  anaAsFarmer,
-  fakeAuth,
-  jsonResponse,
-  pageBody,
-  renderWithAuth,
-  stubFetch,
-} from "./helpers";
+import { jsonResponse, pageBody } from "./helpers";
 
 export const orange: MyProduct = {
   public_id: "produto-1",
@@ -27,36 +18,25 @@ export const orange: MyProduct = {
   created_at: "2026-11-12T12:00:00Z",
 };
 
-const NO_PRODUCTS: MyProductCounts = {
-  all: 0,
-  available: 0,
-  hidden: 0,
-  sold_out: 0,
-  expiring_soon: 0,
-};
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-// a contagem da API, de todos os produtos e não só os da página
-export function countsOf(products: MyProduct[]): MyProductCounts {
-  return products.reduce((counts, product) => recount(counts, null, product), NO_PRODUCTS);
+// a contagem da API, feita aqui e não pela função da página
+function countsOf(products: MyProduct[]): MyProductCounts {
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  const soon = new Date(Date.parse(today) + WEEK_MS).toISOString().slice(0, 10);
+  const listed = products.filter((item) => item.is_available && item.expiration_date >= today);
+  const onSale = listed.filter((item) => item.quantity > 0);
+  return {
+    all: products.length,
+    available: onSale.length,
+    hidden: products.length - onSale.length,
+    sold_out: listed.length - onSale.length,
+    expiring_soon: onSale.filter((item) => item.expiration_date <= soon).length,
+  };
 }
 
 export function productsResponse(products: MyProduct[], extra: object = {}): Response {
   return jsonResponse(pageBody(products, { counts: countsOf(products), ...extra }));
-}
-
-export function renderProducts(...responses: Response[]) {
-  const fetchMock = stubFetch(...responses);
-  renderWithAuth(<MyProducts />, fakeAuth({ user: anaAsFarmer }));
-  return fetchMock;
-}
-
-export async function findCard(name: string): Promise<HTMLElement> {
-  const title = await screen.findByRole("heading", { name });
-  return title.closest("li")!;
-}
-
-export function press(card: HTMLElement, button: string) {
-  return userEvent.click(within(card).getByRole("button", { name: button }));
 }
 
 // a foto que o navegador entregaria depois de reduzir
@@ -68,7 +48,7 @@ export function stubPreviews() {
   Object.assign(URL, { createObjectURL: vi.fn(() => "blob:foto"), revokeObjectURL: vi.fn() });
 }
 
-export function choosePicture(label = "Tirar ou escolher foto") {
+export function choosePicture(label = "Escolher foto") {
   const file = new File(["foto"], "laranja.jpg", { type: "image/jpeg" });
   return userEvent.upload(screen.getByLabelText(label), file);
 }

@@ -30,6 +30,12 @@ class ReviewRepository:
 
     def list_by_farmer(self, farmer_id: int) -> list[Review]:
         statement = select(Review).where(Review.farmer_id == farmer_id)
+        statement = statement.options(
+            selectinload(Review.purchase)
+            .selectinload(Purchase.purchase_parts)
+            .selectinload(PurchasePart.purchase_products)
+            .selectinload(PurchaseProduct.product)
+        )
         statement = statement.order_by(Review.created_at.desc(), Review.id.desc())
         return list(self.session.exec(statement).all())
 

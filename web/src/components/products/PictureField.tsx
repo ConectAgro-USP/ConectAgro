@@ -1,19 +1,16 @@
-import { CameraIcon } from "lucide-react";
+import { ImageIcon } from "lucide-react";
 import { useId, useState, type ChangeEvent } from "react";
 import { isUploadedPicture } from "../../api/products";
 import type { PictureChoice } from "../../hooks/usePictureChoice";
 import { FormError } from "../FormError";
+import { CHOOSE_PICTURE_CLASSES } from "../pictureChoice";
 import { ProductPicture } from "../ProductPicture";
 import { TextField } from "../TextField";
 
-const CHOOSE_CLASSES =
-  "inline-flex h-14 cursor-pointer items-center gap-3 rounded-full border border-stone-400 " +
-  "bg-white px-6 font-bold hover:bg-stone-50 peer-focus-visible:outline-2 " +
-  "peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lime-800 " +
-  "peer-disabled:cursor-not-allowed peer-disabled:opacity-60";
 const SUMMARY_CLASSES =
-  "w-fit cursor-pointer rounded-sm py-2 font-bold text-lime-800 underline " +
-  "underline-offset-4 focus-visible:outline-2 focus-visible:outline-lime-800";
+  "w-fit cursor-pointer list-none rounded-sm py-2 font-bold text-lime-800 underline " +
+  "underline-offset-4 focus-visible:outline-2 focus-visible:outline-lime-800 " +
+  "[&::-webkit-details-marker]:hidden";
 
 interface PictureFieldProps {
   current: string | null;
@@ -49,9 +46,9 @@ export function PictureField({ current, choice }: Readonly<PictureFieldProps>) {
             onChange={handleFile}
             className="peer sr-only"
           />
-          <label htmlFor={inputId} className={CHOOSE_CLASSES}>
-            <CameraIcon aria-hidden="true" className="size-6 shrink-0" />
-            {preview ? "Trocar foto" : "Tirar ou escolher foto"}
+          <label htmlFor={inputId} className={CHOOSE_PICTURE_CLASSES}>
+            <ImageIcon aria-hidden="true" className="size-6 shrink-0" />
+            {preview ? "Trocar foto" : "Escolher foto"}
           </label>
         </div>
         <output className="block text-stone-600">

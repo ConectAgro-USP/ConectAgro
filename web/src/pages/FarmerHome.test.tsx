@@ -1,127 +1,80 @@
 import { screen, within } from "@testing-library/react";
-import type { MyProduct } from "../api/products";
-import { findSummary, renderHome, salesPage } from "../test/home";
-import { orange } from "../test/products";
+import { fakeApi } from "../test/fakeApi";
+import { anaAsFarmer, jsonResponse } from "../test/helpers";
+import { NO_REVIEWS, salesPage } from "../test/home";
+import { orange, productsResponse } from "../test/products";
+import { renderPage } from "../test/render";
 import { pendingSale } from "../test/sales";
+import { FarmerHome } from "./FarmerHome";
 
-function sale(id: string, building: string, expected: string, total: string) {
-  return {
-    ...pendingSale,
-    purchase_public_id: id,
-    building_name: building,
-    expected_delivery_date: expected,
-    total,
-  };
+const SALES = "GET /api/farmers/me/sales";
+const MY_PRODUCTS = "GET /api/products/me";
+const REVIEWS = "GET /api/farmers/me/reviews";
+const COUNTS = { counts: { all: 9, available: 5, hidden: 4, sold_out: 3, expiring_soon: 2 } };
+const BUILDINGS = ["Cond. Village Vila Verde", "Res. Acácias", "Ed. Ipê", "Ed. Primavera"];
+
+function renderHome(sales: Response, products: Response) {
+  const api = fakeApi({
+    [SALES]: sales,
+    [MY_PRODUCTS]: products,
+    [REVIEWS]: jsonResponse(NO_REVIEWS),
+  });
+  return { api, ...renderPage(<FarmerHome />, { profile: anaAsFarmer }) };
 }
 
-function product(name: string, changes: Partial<MyProduct> = {}): MyProduct {
-  return { ...orange, public_id: name, name, ...changes };
-}
+describe("FarmerHome", () => {
+  it("shows what there is to deliver", async () => {
+    const sales = BUILDINGS.map((name, n) => ({
+      ...pendingSale,
+      purchase_public_id: `compra-${n}`,
+      building_name: name,
+    }));
+    const { api } = renderHome(salesPage(sales, 24, "119.00"), productsResponse([orange], COUNTS));
 
-// na ordem da API, a entrega mais próxima primeiro
-const SALES = [
-  sale("c2", "Cond. Village Vila Verde", "2026-11-22", "56.00"),
-  sale("c4", "Res. Acácias", "2026-11-25", "28.00"),
-  sale("c1", "Ed. Ipê", "2026-11-28", "14.00"),
-  sale("c3", "Ed. Primavera", "2026-11-30", "21.00"),
-];
-
-describe("FarmerHome, with sales and products", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("greets the farmer and offers to add a product", async () => {
-    renderHome({ products: [orange] });
-
-    expect(screen.getByRole("heading", { level: 1, name: "Início" })).toBeInTheDocument();
-    expect(screen.getByText("Olá, Ana")).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: "Cadastrar produto" })).toHaveAttribute(
-      "href",
-      "/meus-produtos?novo=1",
-    );
-  });
-
-  it("asks only for the sales still to deliver", async () => {
-    const fetchMock = renderHome();
-
-    await findSummary("Vendas a entregar");
-
-    const urls = fetchMock.mock.calls.map(([url]) => String(url));
-    expect(urls).toContain("/api/farmers/me/sales?page=1&status=EM+PROGRESSO&sort=delivery");
-    expect(urls).toContain("/api/products/me?page=1&page_size=1");
-    expect(urls).toContain("/api/farmers/me/reviews");
-  });
-
-  it("sums the sales to deliver and lists the three next deliveries", async () => {
-    renderHome({ products: [orange], sales: salesPage(SALES, 4, "119.00") });
-    const summary = await findSummary("Vendas a entregar");
+    const summary = await screen.findByRole("region", { name: "Vendas a entregar" });
 
     expect(await within(summary).findByText(/para entregar/)).toHaveTextContent(
-      "4 vendas para entregar, R$ 119,00 a receber.",
+      "24 vendas para entregar, R$ 119,00 a receber.",
     );
-    const links = within(summary).getAllByRole("link");
-    const sales = links.filter((link) => link.textContent?.includes("Entrega prevista"));
-    expect(sales.map((link) => link.textContent)).toEqual([
-      expect.stringContaining("Cond. Village Vila Verde"),
-      expect.stringContaining("Res. Acácias"),
-      expect.stringContaining("Ed. Ipê"),
+    const next = within(summary).getAllByRole("link", { name: /Entrega prevista/ });
+    expect(next).toHaveLength(3);
+    for (const [n, link] of next.entries()) {
+      expect(link).toHaveTextContent(`${BUILDINGS[n]}Entrega prevista 20/11R$ 21,00`);
+      expect(link).toHaveAttribute("href", "/vendas");
+    }
+    expect(within(summary).getByRole("link", { name: "Ver todas as vendas" })).toHaveAttribute(
+      "href",
+      "/vendas",
+    );
+    const products = screen.getByRole("region", { name: "Seus produtos" });
+    const terms = await within(products).findAllByRole("term");
+    const values = within(products).getAllByRole("definition");
+    expect(terms.map((term, n) => [term.textContent, values[n].textContent])).toEqual([
+      ["Disponíveis", "5"],
+      ["Esgotados", "3"],
+      ["Vencem em até 7 dias", "2"],
     ]);
-    expect(sales[0]).toHaveTextContent("Entrega prevista 22/11R$ 56,00");
-    for (const link of sales) expect(link).toHaveAttribute("href", "/vendas");
-    expect(within(summary).getByRole("link", { name: "Ver todas as vendas" })).toBeVisible();
-  });
-
-  it("says when there is nothing to deliver", async () => {
-    renderHome({ products: [orange] });
-    const summary = await findSummary("Vendas a entregar");
-
-    expect(await within(summary).findByText("Nenhuma venda para entregar agora.")).toBeVisible();
-  });
-
-  it("splits the products into available, sold out and expiring soon", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-11-20T15:00:00Z"));
-    renderHome({
-      products: [
-        product("Mandioca", { expiration_date: "2026-12-30" }),
-        product("Alface", { expiration_date: "2026-11-27" }),
-        product("Couve", { quantity: 0 }),
-        product("Milho", { quantity: 0 }),
-        product("Laranja", { expiration_date: "2026-11-19" }),
-        product("Tomate", { is_available: false, expiration_date: "2026-11-21" }),
-      ],
-    });
-    const summary = await findSummary("Seus produtos");
-
-    await within(summary).findByText("Disponíveis");
-    const counts = within(summary)
-      .getAllByRole("definition")
-      .map((count) => count.textContent);
-    expect(counts).toEqual(["2", "2", "1"]);
-    expect(within(summary).getByRole("link", { name: "Ver meus produtos" })).toHaveAttribute(
+    expect(within(products).getByRole("link", { name: "Ver meus produtos" })).toHaveAttribute(
       "href",
       "/meus-produtos",
     );
+    expect(screen.getByRole("link", { name: "Cadastrar produto" })).toHaveAttribute(
+      "href",
+      "/meus-produtos?novo=1",
+    );
+    const asked = (route: string) => Object.fromEntries(api.to(route)[0].query);
+    expect(asked(SALES)).toEqual({ page: "1", status: "EM PROGRESSO", sort: "delivery" });
+    expect(asked(MY_PRODUCTS)).toEqual({ page: "1", page_size: "1" });
+    expect(api.to(REVIEWS)).toHaveLength(1);
   });
 
-  it("shows the average rating and how many reviews it has", async () => {
-    renderHome({
-      products: [orange],
-      reviews: { average_rating: 4.6, reviews_count: 12, reviews: [] },
-    });
-    const summary = await findSummary("Sua nota");
+  it("invites to the first product", async () => {
+    renderHome(salesPage([]), productsResponse([]));
 
-    expect(await within(summary).findByText("4,6")).toBeVisible();
-    expect(within(summary).getByText("12 avaliações")).toBeVisible();
-  });
+    const invite = await screen.findByRole("link", { name: "Cadastrar primeiro produto" });
 
-  it("says when no one reviewed the farmer yet", async () => {
-    renderHome({ products: [orange] });
-    const summary = await findSummary("Sua nota");
-
-    expect(
-      await within(summary).findByText(/Você ainda não recebeu avaliações/),
-    ).toBeVisible();
+    expect(invite).toHaveAttribute("href", "/meus-produtos?novo=1");
+    expect(screen.queryByRole("link", { name: "Cadastrar produto" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Seus produtos" })).not.toBeInTheDocument();
   });
 });

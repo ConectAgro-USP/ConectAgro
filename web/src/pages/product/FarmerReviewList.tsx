@@ -17,6 +17,19 @@ interface FarmerReviewListProps {
   pages: PagedList & { retry: () => void };
 }
 
+// a releitura depois de um envio também falha com a lista fechada
+function LoadFailure({ pages }: Readonly<{ pages: FarmerReviewListProps["pages"] }>) {
+  if (!pages.error) return null;
+  return (
+    <>
+      <FormError message={pages.error} />
+      <SecondaryButton size="compact" onClick={pages.retry}>
+        Tentar de novo
+      </SecondaryButton>
+    </>
+  );
+}
+
 export function FarmerReviewList({ reviews, pages }: Readonly<FarmerReviewListProps>) {
   const [open, setOpen] = useState(false);
   const listId = useId();
@@ -24,13 +37,19 @@ export function FarmerReviewList({ reviews, pages }: Readonly<FarmerReviewListPr
   const written = reviews.filter((review) => review.comment.trim() !== "");
 
   if (written.length === 0) {
-    return null;
+    return (
+      <>
+        <p className="mt-4 text-stone-600">Ainda não há comentários sobre este agricultor.</p>
+        <div className="mt-4 flex flex-col items-start gap-3 empty:hidden">
+          <LoadFailure pages={pages} />
+        </div>
+      </>
+    );
   }
   const shown = open ? written : written.slice(0, FIRST_SHOWN);
 
   return (
-    <section className="pt-3">
-      <h2 className="text-lg font-bold text-stone-900">Avaliações com comentário</h2>
+    <>
       <ul id={listId} className="divide-y divide-stone-200">
         {shown.map((review) => (
           <li key={review.public_id} className="py-4">
@@ -50,19 +69,10 @@ export function FarmerReviewList({ reviews, pages }: Readonly<FarmerReviewListPr
           </li>
         ))}
       </ul>
-      {open && (
-        <div className="flex flex-col items-start gap-3 pb-3 empty:hidden">
-          <ShowMore list={pages} label="Mostrar mais avaliações" />
-          {pages.error && (
-            <>
-              <FormError message={pages.error} />
-              <SecondaryButton size="compact" onClick={pages.retry}>
-                Tentar de novo
-              </SecondaryButton>
-            </>
-          )}
-        </div>
-      )}
+      <div className="flex flex-col items-start gap-3 pb-3 empty:hidden">
+        {open && <ShowMore list={pages} label="Mostrar mais avaliações" />}
+        <LoadFailure pages={pages} />
+      </div>
       {written.length > FIRST_SHOWN && (
         <button
           type="button"
@@ -75,6 +85,6 @@ export function FarmerReviewList({ reviews, pages }: Readonly<FarmerReviewListPr
           <ChevronDownIcon aria-hidden="true" className={open ? "rotate-180" : ""} />
         </button>
       )}
-    </section>
+    </>
   );
 }

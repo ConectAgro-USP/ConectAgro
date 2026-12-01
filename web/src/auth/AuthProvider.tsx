@@ -1,4 +1,12 @@
-import { startTransition, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { apiFetch, ApiError } from "../api/client";
 import type { ProfileRead } from "../api/profiles";
 import { AuthContext } from "./AuthContext";
@@ -22,6 +30,8 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [user, setUser] = useState<ProfileRead | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessionError, setSessionError] = useState(false);
+  // sair ou salvar torna velha a leitura que já estava a caminho
+  const generation = useRef(0);
 
   useEffect(() => {
     fetchUser()
@@ -34,13 +44,17 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   }, []);
 
   const refreshUser = useCallback(async () => {
-    setUser(await fetchUser());
+    const started = generation.current;
+    const fresh = await fetchUser();
+    if (started !== generation.current) return;
+    setUser(fresh);
     setSessionError(false);
   }, []);
 
   const saveProfile = useCallback(async (request: Promise<ProfileRead>) => {
     try {
       const saved = await request;
+      generation.current += 1;
       // ignora a resposta se a pessoa saiu ou trocou de conta enquanto salvava
       setUser((current) => {
         if (current?.email !== saved.email) {
@@ -59,6 +73,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
   const logout = useCallback(async () => {
     await apiFetch("/auth/logout", { method: "POST" });
+    generation.current += 1;
     // transição como a do roteador, senão a rota fechada manda ao login
     startTransition(() => setUser(null));
   }, []);

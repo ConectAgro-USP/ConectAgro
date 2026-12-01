@@ -1,20 +1,17 @@
-import { FunnelIcon } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { NO_FILTERS, type HistoryFilters, type PurchaseStatus } from "../../api/history";
 import type { History } from "../../hooks/useHistory";
+import { BusyList } from "../BusyList";
 import { SecondaryButton } from "../Button";
 import { buttonClasses } from "../buttonClasses";
+import { FilterToggle } from "../FilterToggle";
 import { FormError } from "../FormError";
+import { PageTitle } from "../PageTitle";
 import { ShowMore } from "../ShowMore";
-import { TitleBar } from "../TitleBar";
 import { formatMoney } from "../../format";
 import { HistoryFilterFields } from "./HistoryFilterFields";
 
-const FILTER_BUTTON_CLASSES =
-  "flex h-11 items-center gap-2 justify-self-end rounded-full border border-white " +
-  "bg-lime-900 px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 " +
-  "focus-visible:outline-white aria-expanded:bg-white aria-expanded:text-lime-900";
 const CLEAR_BUTTON_CLASSES =
   "mt-2 rounded py-2 font-bold text-lime-800 underline focus-visible:outline-2 " +
   "focus-visible:outline-lime-800";
@@ -67,19 +64,17 @@ export function HistoryLayout({
 
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
-      <TitleBar title={title}>
-        <button
-          type="button"
-          aria-expanded={filtersOpen}
-          aria-controls={filtersId}
-          onClick={() => setFiltersOpen(!filtersOpen)}
-          className={FILTER_BUTTON_CLASSES}
-        >
-          <FunnelIcon aria-hidden="true" className="size-5" />
-          {activeFilters === 0 ? "Filtrar" : `Filtros (${activeFilters})`}
-        </button>
-      </TitleBar>
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <PageTitle title={title}>
+          <FilterToggle
+            open={filtersOpen}
+            panelId={filtersId}
+            count={activeFilters}
+            onToggle={() => setFiltersOpen(!filtersOpen)}
+            size="compact"
+            className="text-sm"
+          />
+        </PageTitle>
         {/* fica sempre no HTML para o botão ter para onde apontar */}
         <div id={filtersId} hidden={!filtersOpen} className="border-b border-stone-300 py-6">
           <HistoryFilterFields
@@ -99,8 +94,7 @@ export function HistoryLayout({
             </button>
           )}
         </div>
-        {/* a lista antiga fica mais clara na tela até a nova chegar */}
-        <div aria-busy={history.replacing} className={history.replacing ? "opacity-60" : undefined}>
+        <BusyList busy={history.replacing}>
           {lastPage && history.items.length > 0 && (
             <dl className="flex flex-wrap gap-x-10 gap-y-1 pt-8 text-lg">
               <Total label={statusLabels.ENTREGUE} value={lastPage.realized_total} />
@@ -108,7 +102,7 @@ export function HistoryLayout({
             </dl>
           )}
           {children}
-        </div>
+        </BusyList>
         {empty && (
           <div className="flex flex-col items-center gap-6 pt-12 text-center text-xl">
             <p className="max-w-xl">

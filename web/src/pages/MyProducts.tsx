@@ -4,12 +4,12 @@ import { ApiError, errorMessage } from "../api/client";
 import { changedFields, type MyProduct, type ProductInput } from "../api/products";
 import { PrimaryButton, SecondaryButton } from "../components/Button";
 import { FormError } from "../components/FormError";
+import { PageTitle } from "../components/PageTitle";
 import { ProductCard } from "../components/products/ProductCard";
 import { ProductForm } from "../components/products/ProductForm";
 import { inTab } from "../components/products/productState";
 import { ProductTabs } from "../components/products/ProductTabs";
 import { ShowMore } from "../components/ShowMore";
-import { TitleBar } from "../components/TitleBar";
 import { useProducts } from "../hooks/useProducts";
 
 export function MyProducts() {
@@ -57,15 +57,16 @@ export function MyProducts() {
 
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
-      <TitleBar
-        title="Meus produtos"
-        back={
-          showForm
-            ? { label: "Voltar aos meus produtos", onClick: closeForm }
-            : undefined
-        }
-      />
-      <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <PageTitle
+          title="Meus produtos"
+          back={
+            showForm
+              ? { label: "Voltar aos meus produtos", onClick: closeForm }
+              : undefined
+          }
+          className="pb-6"
+        />
         {showForm ? (
           <ProductForm product={editing} onSave={save} onClose={closeForm} />
         ) : (

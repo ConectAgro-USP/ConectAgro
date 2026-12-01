@@ -102,6 +102,10 @@ class PurchasePart(SQLModel, table=True):
         return self.farmer.short_name if self.farmer else None
 
     @property
+    def farmer_picture_url(self) -> str | None:
+        return self.farmer.picture_url if self.farmer else None
+
+    @property
     def total(self) -> Decimal:
         return sum((item.subtotal for item in self.purchase_products), ZERO)
 

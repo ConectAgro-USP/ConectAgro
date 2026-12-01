@@ -20,12 +20,14 @@ LOGIN_FAILURES_PER_EMAIL = RateLimiter(max_attempts=50, window_seconds=15 * MINU
 PROFILE_REQUESTS_PER_USER = RateLimiter(max_attempts=20, window_seconds=HOUR)
 # cada foto pode ter 1 MB guardado no banco
 PICTURE_UPLOADS_PER_USER = RateLimiter(max_attempts=30, window_seconds=HOUR)
+PROFILE_PICTURE_UPLOADS_PER_USER = RateLimiter(max_attempts=30, window_seconds=HOUR)
 # folgados de propósito: uma turma inteira pode usar o mesmo IP
 LOGIN_FAILURES_PER_IP = RateLimiter(max_attempts=30, window_seconds=15 * MINUTE)
 SIGNUPS_PER_IP = RateLimiter(max_attempts=50, window_seconds=HOUR)
 PROFILE_REQUESTS_PER_IP = RateLimiter(max_attempts=200, window_seconds=HOUR)
 PICTURE_UPLOADS_PER_IP = RateLimiter(max_attempts=300, window_seconds=HOUR)
-# o conftest zera estes limites antes de cada teste
+PROFILE_PICTURE_UPLOADS_PER_IP = RateLimiter(max_attempts=300, window_seconds=HOUR)
+# os testes zeram estes limites, por teste ou por arquivo de jornada
 ALL_LIMITERS = (
     LOGIN_FAILURES_PER_EMAIL_AND_IP,
     LOGIN_FAILURES_PER_EMAIL,
@@ -35,6 +37,8 @@ ALL_LIMITERS = (
     PROFILE_REQUESTS_PER_IP,
     PICTURE_UPLOADS_PER_USER,
     PICTURE_UPLOADS_PER_IP,
+    PROFILE_PICTURE_UPLOADS_PER_USER,
+    PROFILE_PICTURE_UPLOADS_PER_IP,
 )
 
 
@@ -92,3 +96,12 @@ def limit_profile_requests(current_user: CurrentUser, ip_key: IpKey) -> None:
 
 def limit_picture_uploads(current_user: CurrentUser, ip_key: IpKey) -> None:
     count_both(PICTURE_UPLOADS_PER_IP, ip_key, PICTURE_UPLOADS_PER_USER, str(current_user.id))
+
+
+def limit_profile_picture_uploads(current_user: CurrentUser, ip_key: IpKey) -> None:
+    count_both(
+        PROFILE_PICTURE_UPLOADS_PER_IP,
+        ip_key,
+        PROFILE_PICTURE_UPLOADS_PER_USER,
+        str(current_user.id),
+    )

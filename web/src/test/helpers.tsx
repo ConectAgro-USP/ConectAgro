@@ -1,6 +1,6 @@
-import { render } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { MemoryRouter } from "react-router";
 import type { ApartmentMatch, ApartmentSummary, LinkStatus, ProfileRead } from "../api/profiles";
 import { AuthContext, type AuthContextValue } from "../auth/AuthContext";
 
@@ -13,6 +13,7 @@ export const ana: ProfileRead = {
   farmer: null,
   apartment: null,
   buyer: null,
+  picture_url: null,
 };
 
 export const villageVilaVerde: ApartmentSummary = {
@@ -37,7 +38,7 @@ export function anaAsBuyer(linkStatus: LinkStatus): ProfileRead {
 export const anaAsFarmer: ProfileRead = {
   ...ana,
   profile_type: "farmer",
-  farmer: { farm_name: "Sítio Boa Vista", zip_code: "01310200" },
+  farmer: { public_id: "agricultor-1", farm_name: "Sítio Boa Vista", zip_code: "01310200" },
 };
 
 export const anaAsManager: ProfileRead = {
@@ -70,13 +71,7 @@ export function withAuth(auth: AuthContextValue) {
   };
 }
 
-export function renderWithAuth(ui: ReactNode, auth: AuthContextValue, url = "/") {
-  return render(
-    <AuthContext.Provider value={auth}>
-      <MemoryRouter initialEntries={[url]}>{ui}</MemoryRouter>
-    </AuthContext.Provider>,
-  );
-}
+export const SERVER_ERROR = "Algo deu errado no servidor. Tente novamente mais tarde";
 
 export function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -95,26 +90,26 @@ export function pageResponse<Item>(items: Item[], extra: object = {}): Response 
   return jsonResponse(pageBody(items, extra));
 }
 
-export function stubFetch(...responses: Response[]) {
-  const fetchMock = vi.fn<typeof fetch>();
-  for (const response of responses) {
-    fetchMock.mockResolvedValueOnce(response);
-  }
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
+export function pageOf<Item>(
+  items: Item[],
+  page = 1,
+  totalPages = 1,
+  total = items.length,
+): Response {
+  return jsonResponse({ items, total, page, page_size: 100, total_pages: totalPages });
 }
 
-// a página fica esperando a API, os testes só olham quem chega nela
-export function stubSilentApi() {
-  const fetchMock = vi.fn<typeof fetch>(() => new Promise(() => {}));
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
+export function signedOut(): Response {
+  return jsonResponse({ detail: "Não autenticado" }, 401);
 }
 
-export function sentBody(fetchMock: ReturnType<typeof stubFetch>, call: number): unknown {
-  return JSON.parse(String(fetchMock.mock.calls[call][1]?.body));
+// o item de lista mais próximo do título, que é o cartão
+export async function findCard(name: string): Promise<HTMLElement> {
+  const title = await screen.findByRole("heading", { name });
+  const cards = screen.getAllByRole("listitem").filter((item) => item.contains(title));
+  return cards.at(-1)!;
 }
 
-export function savedUser(auth: AuthContextValue): Promise<ProfileRead> {
-  return vi.mocked(auth.saveProfile).mock.calls[0][0];
+export function press(card: HTMLElement, button: string) {
+  return userEvent.click(within(card).getByRole("button", { name: button }));
 }

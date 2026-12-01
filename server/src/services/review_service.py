@@ -10,6 +10,7 @@ from src.models.review import (
     FarmerReviewsFilters,
     FarmerReviewsPage,
     FarmerReviewsRead,
+    OwnFarmerReviewRead,
     Review,
     ReviewableRead,
     ReviewablesPage,
@@ -85,10 +86,9 @@ class ReviewService:
                 purchase_public_id=part.purchase.public_id,
                 farmer_public_id=part.farmer.public_id,
                 farmer_short_name=part.farmer.short_name,
+                farmer_picture_url=part.farmer.picture_url,
                 delivered_at=part.closed_at,
-                product_names=[
-                    item.product_name for item in part.purchase_products if item.product_name
-                ],
+                product_names=_product_names(part),
             )
             for part in parts
         ]
@@ -116,8 +116,23 @@ class ReviewService:
         if reviews:
             average_rating = round(sum(review.rating for review in reviews) / len(reviews), 2)
         return FarmerReviewsRead(
-            average_rating=average_rating, reviews_count=len(reviews), reviews=reviews
+            average_rating=average_rating,
+            reviews_count=len(reviews),
+            reviews=[_own_review(review) for review in reviews],
         )
+
+
+def _own_review(review: Review) -> OwnFarmerReviewRead:
+    part = next(
+        part for part in review.purchase.purchase_parts if part.farmer_id == review.farmer_id
+    )
+    return OwnFarmerReviewRead.model_validate(
+        review, update={"product_names": _product_names(part), "delivered_at": part.closed_at}
+    )
+
+
+def _product_names(part: PurchasePart) -> list[str]:
+    return [item.product_name for item in part.purchase_products if item.product_name]
 
 
 def _part_of_farmer(purchase: Purchase, farmer_public_id: UUID) -> PurchasePart | None:

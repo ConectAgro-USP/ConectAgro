@@ -26,6 +26,7 @@ export function FarmerProducts({ farmerPublicId, interests }: Readonly<FarmerPro
             <ProductRow
               key={product.public_id}
               product={product}
+              details
               interest={interests.get(product.public_id)}
             />
           ))}

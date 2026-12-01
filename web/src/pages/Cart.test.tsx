@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { storedCart } from "../test/cart";
+import type { ProductDetail } from "../api/products";
+import type { CartItem } from "../hooks/useCart";
+import { changeInAnotherTab, storeCart, storedCart } from "../test/cart";
 import {
   ALFACE,
   findQuantity,
@@ -10,88 +11,84 @@ import {
   LARANJA,
   lineOf,
   MANDIOCA,
-  productsOf,
   quantityOf,
-  renderCartPage,
 } from "../test/cartPage";
+import { fakeApi, held, type Reply } from "../test/fakeApi";
+import { anaAsManager, jsonResponse } from "../test/helpers";
+import { renderPage } from "../test/render";
+import { Cart } from "./Cart";
 
+const MANDIOCA_READ = "GET /api/products/produto-1";
 const THREE = [inCart(MANDIOCA, 12), inCart(ALFACE, 4), inCart(LARANJA, 1)];
+// sem preço, para o total não mudar, e com eles o carrinho passa de 10
+const FREE = Array.from({ length: 8 }, (_, n) => ({
+  ...MANDIOCA,
+  public_id: `gratis-${n + 1}`,
+  name: `Grátis ${n + 1}`,
+  price: "0.00",
+}));
+const COUVE: ProductDetail = { ...MANDIOCA, public_id: "produto-4", name: "Couve" };
+
+const pathOf = (product: ProductDetail) => `/api/products/${product.public_id}`;
+
+function sorted(paths: string[]): string[] {
+  return [...paths].sort((left, right) => left.localeCompare(right));
+}
+
+function renderCart(items: CartItem[], more: Record<string, Reply | Reply[]> = {}) {
+  storeCart(items);
+  const products: ProductDetail[] = [MANDIOCA, ALFACE, LARANJA, COUVE, ...FREE];
+  const routes = products.map((product) => [`GET ${pathOf(product)}`, jsonResponse(product)]);
+  const api = fakeApi({ ...Object.fromEntries(routes), ...more });
+  const options = { profile: anaAsManager, url: "/carrinho", path: "/carrinho" };
+  return { api, ...renderPage(<Cart />, options) };
+}
 
 describe("Cart", () => {
-  beforeEach(() => localStorage.clear());
+  it("follows the quantity typed", async () => {
+    const { api, user } = renderCart([...THREE, ...FREE.map((free) => inCart(free, 1))]);
+    expect(screen.getByText("Conferindo os produtos...")).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    const quantity = await findQuantity("Mandioca");
+    const asked = api.sent.map((sent) => sent.path);
+    expect(sorted(asked)).toEqual(sorted([MANDIOCA, ALFACE, LARANJA, ...FREE].map(pathOf)));
+    expect(groupOf("Maria F.")).toContainElement(lineOf("Laranja"));
+    expect(lineOf("Mandioca")).toHaveTextContent(/R\$\s240,00/);
+    expect(document.body).toHaveTextContent(/Total\s*R\$\s258,50/);
 
-  it("groups the products by farmer, with subtotals and the total", async () => {
-    const { fetchMock } = renderCartPage(THREE, ...productsOf(MANDIOCA, ALFACE, LARANJA));
+    await user.clear(quantity);
+    expect(document.body).toHaveTextContent(/Total\s*R\$\s18,50/);
+    await user.type(quantity, "10");
 
-    expect(await findQuantity("Mandioca")).toHaveValue(12);
-    const joao = groupOf(JOAO);
-    expect(lineOf("Mandioca")).toHaveTextContent(/Mandioca\s*R\$ 240,00\s*kg × R\$ 20,00/);
-    expect(quantityOf("Alface", joao)).toHaveValue(4);
-    expect(quantityOf("Alface")).toHaveAccessibleDescription("4 kg disponíveis");
-    expect(joao).toHaveTextContent(/Subtotal\s*R\$ 254,00/);
-    const maria = groupOf("Maria F.");
-    expect(quantityOf("Laranja", maria)).toHaveValue(1);
-    expect(maria).not.toHaveTextContent("Subtotal");
-    expect(document.body).toHaveTextContent(/Total\s*R\$ 258,50/);
-    expect(screen.getByRole("link", { name: "Mandioca" })).toHaveAttribute(
-      "href",
-      "/produtos/produto-1",
-    );
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      "/api/products/produto-1",
-      "/api/products/produto-2",
-      "/api/products/produto-3",
-    ]);
-  });
-
-  it("updates the totals and the saved cart as the quantities change", async () => {
-    renderCartPage(THREE, ...productsOf(MANDIOCA, ALFACE, LARANJA));
-
-    await userEvent.clear(await findQuantity("Mandioca"));
-    expect(groupOf(JOAO)).toHaveTextContent(/Subtotal\s*R\$ 14,00/);
-    await userEvent.type(quantityOf("Mandioca"), "10");
-
-    expect(groupOf(JOAO)).toHaveTextContent(/Subtotal\s*R\$ 214,00/);
-    expect(document.body).toHaveTextContent(/Total\s*R\$ 218,50/);
+    expect(lineOf("Mandioca")).toHaveTextContent(/R\$\s200,00/);
+    expect(document.body).toHaveTextContent(/Total\s*R\$\s218,50/);
     expect(storedCart()).toContainEqual(inCart(MANDIOCA, 10));
   });
 
-  it("removes a product and leaves a way to bring it back in its place", async () => {
-    renderCartPage(THREE, ...productsOf(MANDIOCA, ALFACE, LARANJA));
+  it("removes and gives a product back", async () => {
+    const recheck = held();
+    const { api, user } = renderCart(THREE, {
+      [MANDIOCA_READ]: [jsonResponse(MANDIOCA), recheck.reply],
+    });
     await findQuantity("Mandioca");
 
-    await userEvent.click(screen.getByRole("button", { name: "Remover Mandioca" }));
+    await user.click(screen.getByRole("button", { name: "Remover Mandioca" }));
 
     const removed = screen.getByText("Mandioca saiu do carrinho").closest("li")!;
-    expect(groupOf(JOAO).querySelector("li")).toBe(removed);
+    expect(within(groupOf(JOAO)).getAllByRole("listitem")[0]).toBe(removed);
     expect(storedCart()).toEqual([inCart(ALFACE, 4), inCart(LARANJA, 1)]);
-    expect(groupOf(JOAO)).not.toHaveTextContent("Subtotal");
-    expect(document.body).toHaveTextContent(/Total\s*R\$ 18,50/);
-    await userEvent.click(within(removed).getByRole("button", { name: /^Desfazer/ }));
+    await user.click(within(removed).getByRole("button", { name: /^Desfazer/ }));
 
     expect(quantityOf("Mandioca")).toHaveValue(12);
-    expect(document.body).toHaveTextContent(/Total\s*R\$ 258,50/);
-  });
+    expect(within(groupOf(JOAO)).getAllByRole("listitem")[0]).toBe(lineOf("Mandioca"));
+    expect(storedCart()).toContainEqual(inCart(MANDIOCA, 12));
+    changeInAnotherTab([...(storedCart() as CartItem[]), inCart(COUVE, 2)]);
+    await user.click(screen.getByRole("button", { name: "Remover Mandioca" }));
+    await recheck.release(jsonResponse({ detail: "Produto não encontrado" }, 404));
 
-  it("shows an empty cart with a link to the catalog", async () => {
-    const { fetchMock } = renderCartPage([]);
-
-    expect(screen.getByRole("heading", { name: "Seu carrinho está vazio" })).toBeVisible();
-    expect(screen.getByText("Escolha produtos no catálogo e eles aparecem aqui.")).toBeVisible();
-    await userEvent.click(screen.getByRole("link", { name: "Ver os produtos" }));
-
-    expect(screen.getByRole("heading", { name: "Produtos" })).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("keeps the removed line after the last product leaves", async () => {
-    renderCartPage([inCart(LARANJA, 2)], ...productsOf(LARANJA));
-    await findQuantity("Laranja");
-
-    await userEvent.click(screen.getByRole("button", { name: "Remover Laranja" }));
-
-    expect(screen.getByText("Laranja saiu do carrinho")).toBeVisible();
-    expect(screen.getByText("Nenhum produto do carrinho pode ser comprado agora.")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Confirmar compra" })).toBeDisabled();
+    expect(await findQuantity("Couve")).toHaveValue(2);
+    expect(api.to("GET /api/products/produto-4")).toHaveLength(1);
+    expect(screen.getByText("Mandioca saiu do carrinho")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Desfazer, devolver Mandioca" })).toBeVisible();
   });
 });

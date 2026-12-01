@@ -1,11 +1,13 @@
+import type { KeyboardEvent } from "react";
 import type { BuildingLinkForm, SearchMode } from "../hooks/useBuildingLink";
 import { BuildingChoice } from "./BuildingChoice";
 import { LookupStatus } from "./LookupStatus";
+import { CHECKED_OUTLINE } from "./selection";
 import { TextField } from "./TextField";
 
 const MODE_CLASSES =
   "flex h-14 cursor-pointer items-center justify-center rounded-full border border-stone-400 " +
-  "px-4 font-bold has-checked:border-2 has-checked:border-lime-800 has-checked:bg-lime-50 " +
+  "px-4 font-bold has-checked:border-lime-800 " + CHECKED_OUTLINE + " " +
   "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 " +
   "has-focus-visible:outline-lime-800";
 
@@ -16,6 +18,11 @@ const MODES: { mode: SearchMode; label: string }[] = [
   { mode: "name", label: "Pelo nome" },
   { mode: "cnpj", label: "Pelo CNPJ" },
 ];
+
+// a busca corre sozinha, o Enter não envia e só o botão envia o pedido
+function keepEnterFromSending(event: KeyboardEvent<HTMLInputElement>) {
+  if (event.key === "Enter") event.preventDefault();
+}
 
 function ModeChoice({ link }: Readonly<{ link: BuildingLinkForm }>) {
   return (
@@ -40,25 +47,28 @@ function ModeChoice({ link }: Readonly<{ link: BuildingLinkForm }>) {
 }
 
 export function BuildingLinkFields({ link }: Readonly<{ link: BuildingLinkForm }>) {
-  const { search } = link;
+  const { search, onlyFound } = link;
   const byName = link.mode === "name";
+  const announcement = onlyFound ? `Prédio encontrado: ${onlyFound.building_name}` : "";
 
   return (
     <>
       <ModeChoice link={link} />
       <TextField
-        key={link.mode}
+        key={`${link.mode}-query`}
         label={byName ? "Nome do prédio" : "CNPJ do Prédio"}
-        hint={byName ? "Digite ao menos 3 letras do nome." : undefined}
         autoComplete="off"
         maxLength={byName ? NAME_MAX_LENGTH : undefined}
         value={search.query}
         onChange={(event) => link.changeQuery(event.target.value)}
+        onKeyDown={keepEnterFromSending}
       />
       <LookupStatus searching={search.searching} error={search.error} />
+      {/* sempre no HTML, o leitor de tela anuncia o prédio achado */}
+      <output className="sr-only">{announcement}</output>
       {search.found && (
         <BuildingChoice
-          key={link.mode}
+          key={`${link.mode}-choice`}
           buildings={search.found}
           mode={link.mode}
           onChoose={link.choose}

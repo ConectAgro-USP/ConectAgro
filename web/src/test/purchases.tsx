@@ -1,17 +1,6 @@
-import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import type { PurchaseItem } from "../api/history";
 import type { BuildingPurchase, PurchasePart } from "../api/purchases";
-import type { Reviewable } from "../api/reviews";
-import { BuildingPurchases } from "../pages/BuildingPurchases";
-import {
-  anaAsManager,
-  fakeAuth,
-  jsonResponse,
-  pageResponse,
-  renderWithAuth,
-  stubFetch,
-} from "./helpers";
+import { jsonResponse } from "./helpers";
 
 const mandioca: PurchaseItem = {
   product_public_id: "produto-1",
@@ -41,15 +30,17 @@ export const osvaldoPart: PurchasePart = {
   public_id: "parte-1",
   farmer_public_id: "agricultor-1",
   farmer_short_name: "Osvaldo S.",
+  farmer_picture_url: null,
   status: "EM PROGRESSO",
   closed_at: null,
   total: "30.00",
   purchase_products: [mandioca, laranja],
 };
-export const mariaPart: PurchasePart = {
+const mariaPart: PurchasePart = {
   public_id: "parte-2",
   farmer_public_id: "agricultor-2",
   farmer_short_name: "Maria F.",
+  farmer_picture_url: null,
   status: "ENTREGUE",
   closed_at: "2026-11-11T15:00:00Z",
   total: "18.00",
@@ -86,23 +77,4 @@ export function pageOf(...purchases: BuildingPurchase[]): Response {
     expected_total: "30.00",
     counterparts: farmers,
   });
-}
-
-export function renderPurchases(firstPage: Response, ...more: Response[]) {
-  return renderRating(firstPage, [], ...more);
-}
-
-export function renderRating(firstPage: Response, reviewables: Reviewable[], ...more: Response[]) {
-  const fetchMock = stubFetch(firstPage, pageResponse(reviewables), ...more);
-  renderWithAuth(<BuildingPurchases />, fakeAuth({ user: anaAsManager }));
-  return fetchMock;
-}
-
-export async function findCard(farmers: string): Promise<HTMLElement> {
-  const title = await screen.findByRole("heading", { name: farmers });
-  return title.closest("li")!;
-}
-
-export function press(card: HTMLElement, button: string) {
-  return userEvent.click(within(card).getByRole("button", { name: button }));
 }

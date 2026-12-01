@@ -1,12 +1,11 @@
 import { useAuth } from "../auth/AuthContext";
 import { ProductSearch } from "./ProductSearch";
 
-// só o visitante e quem compra buscam
+// só o visitante busca no cabeçalho, quem entrou busca no catálogo
 export function HeaderSearch() {
-  const { user, profileType } = useAuth();
-  const buys = profileType === "buyer" || profileType === "apartment";
-  if (user && !buys) {
+  const { user } = useAuth();
+  if (user) {
     return null;
   }
-  return <ProductSearch className="max-w-lg" />;
+  return <ProductSearch />;
 }

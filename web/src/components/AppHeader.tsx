@@ -9,59 +9,49 @@ import { navigationOf, PROFILE_DESTINATION, type NavDestination } from "../restr
 import { buttonClasses } from "./buttonClasses";
 import { CartLink } from "./CartLink";
 import { FormError } from "./FormError";
-import { HEADER_ACTION_CLASSES, HEADER_FOCUS_CLASSES } from "./headerClasses";
+import { HEADER_FOCUS_CLASSES, headerItemClasses, type HeaderSize } from "./headerClasses";
 import { HeaderSearch } from "./HeaderSearch";
 import { Logo } from "./Logo";
 
-const ACCOUNT_CLASSES = `${HEADER_ACTION_CLASSES} disabled:opacity-60`;
 const LOGIN_CLASSES =
   `flex shrink-0 items-center gap-2 whitespace-nowrap ${buttonClasses("primary", "compact")}`;
-const PAGE_LINK_CLASSES =
-  "flex h-11 items-center gap-2 rounded-full px-2 text-sm font-bold whitespace-nowrap lg:px-3 " +
-  "text-stone-700 hover:bg-stone-100 aria-[current=page]:bg-lime-100 " +
-  `aria-[current=page]:text-lime-900 lg:text-base ${HEADER_FOCUS_CLASSES}`;
+const LOGO_SIZES: Record<HeaderSize, string> = {
+  regular: "text-3xl",
+  compact: "text-3xl lg:text-2xl xl:text-3xl",
+};
+// com seis links no meio, a linha do síndico só cabe em 1024 px se diminuir
+const CROWDED_ROW_LINKS = 6;
 
-interface DestinationLinkProps {
-  page: NavDestination;
-  className: string;
-}
-
-function DestinationLink({ page, className }: Readonly<DestinationLinkProps>) {
+function DestinationLink({ page, size }: Readonly<{ page: NavDestination; size: HeaderSize }>) {
   return (
-    <NavLink to={page.path} end={page.path === "/"} className={className}>
-      <page.icon aria-hidden="true" className="size-5 shrink-0" />
+    <NavLink
+      to={page.path}
+      end={page.path === "/"}
+      className={({ isActive }) => headerItemClasses(size, isActive)}
+    >
+      <page.icon aria-hidden="true" className="size-6 shrink-0" />
       {page.label}
     </NavLink>
   );
 }
 
-function HomeLink() {
+function HomeLink({ size = "regular" }: Readonly<{ size?: HeaderSize }>) {
   return (
-    <Link to="/" className={`shrink-0 rounded-lg text-3xl ${HEADER_FOCUS_CLASSES}`}>
+    <Link to="/" className={`shrink-0 rounded-lg ${LOGO_SIZES[size]} ${HEADER_FOCUS_CLASSES}`}>
       <Logo />
     </Link>
   );
 }
 
-interface HeaderFrameProps {
-  actions: ReactNode;
-  children?: ReactNode;
+// traço fino entre a logo, os links e a conta
+function Separator() {
+  return <span aria-hidden="true" className="hidden h-10 w-px shrink-0 bg-stone-300 lg:block" />;
 }
 
-function HeaderFrame({ actions, children }: Readonly<HeaderFrameProps>) {
+function HeaderFrame({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <header className="border-b border-stone-200 bg-white px-4 text-stone-900 sm:px-6">
-      <div className="mx-auto max-w-7xl">
-        <div className="flex min-h-16 items-center gap-4 py-2">
-          <HomeLink />
-          {/* abaixo de 1024 px a busca fica no catálogo */}
-          <div className="hidden min-w-0 flex-1 lg:block">
-            <HeaderSearch />
-          </div>
-          <div className="ml-auto flex shrink-0 items-center gap-4">{actions}</div>
-        </div>
-        {children}
-      </div>
+      <div className="mx-auto max-w-7xl">{children}</div>
     </header>
   );
 }
@@ -71,14 +61,19 @@ export function VisitorHeader() {
   const location = useLocation();
 
   return (
-    <HeaderFrame
-      actions={
-        <Link to={loginPathFrom(location)} className={LOGIN_CLASSES}>
+    <HeaderFrame>
+      <div className="flex min-h-16 items-center gap-4 py-2">
+        <HomeLink />
+        {/* abaixo de 1024 px a busca fica no catálogo */}
+        <div className="hidden min-w-0 flex-1 lg:block">
+          <HeaderSearch />
+        </div>
+        <Link to={loginPathFrom(location)} className={`ml-auto ${LOGIN_CLASSES}`}>
           <LogInIcon aria-hidden="true" className="size-5 shrink-0" />
           Entrar
         </Link>
-      }
-    />
+      </div>
+    </HeaderFrame>
   );
 }
 
@@ -87,37 +82,43 @@ export function AppHeader() {
   const logout = useLogout();
   const { error, pending, run } = useAction();
   const { tabs, more } = navigationOf(profileType);
+  const links = [...tabs, ...more];
+  const size: HeaderSize = links.length >= CROWDED_ROW_LINKS ? "compact" : "regular";
 
   return (
-    <HeaderFrame
-      actions={
-        <>
-          <CartLink />
-          <div className="hidden shrink-0 items-center gap-1 md:flex">
-            <DestinationLink page={PROFILE_DESTINATION} className={ACCOUNT_CLASSES} />
+    <HeaderFrame>
+      <div className="flex min-h-16 items-center gap-4 py-1">
+        <HomeLink size={size} />
+        <Separator />
+        {/* abaixo de 1024 px os links ficam na barra inferior */}
+        <nav aria-label="Menu principal" className="hidden min-w-0 flex-1 justify-center lg:flex">
+          {/* 1fr sem minmax, iguais e nunca mais estreitas que o rótulo */}
+          <ul className="grid auto-cols-[1fr] grid-flow-col gap-1">
+            {links.map((page) => (
+              <li key={page.path}>
+                <DestinationLink page={page} size={size} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <Separator />
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <CartLink size={size} />
+          <div className="hidden items-center gap-1 lg:flex">
+            <DestinationLink page={PROFILE_DESTINATION} size={size} />
             <button
               type="button"
               disabled={pending}
               onClick={() => run(logout)}
-              className={ACCOUNT_CLASSES}
+              className={`${headerItemClasses(size)} disabled:opacity-60`}
             >
-              <LogOutIcon aria-hidden="true" className="size-5 shrink-0" />
+              <LogOutIcon aria-hidden="true" className="size-6 shrink-0" />
               Sair
             </button>
           </div>
-        </>
-      }
-    >
-      <nav aria-label="Menu principal" className="hidden pb-2 md:block">
-        <ul className="-mx-2 flex flex-wrap gap-1 lg:-mx-3">
-          {[...tabs, ...more].map((page) => (
-            <li key={page.path}>
-              <DestinationLink page={page} className={PAGE_LINK_CLASSES} />
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <div className="empty:hidden md:pb-3">
+        </div>
+      </div>
+      <div className="pb-3 empty:hidden">
         <FormError message={error} />
       </div>
     </HeaderFrame>

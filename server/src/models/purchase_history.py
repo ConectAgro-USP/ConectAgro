@@ -56,6 +56,7 @@ class SaleRead(SQLModel):
 
 class PurchasePartHistoryRead(PurchasePartRead):
     farmer_short_name: str
+    farmer_picture_url: str | None
     total: Decimal
     purchase_products: list[PurchaseItemRead]
 

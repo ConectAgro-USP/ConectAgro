@@ -136,6 +136,7 @@ class ProfileUpdate(SQLModel):
 class ResidentUser(SQLModel):
     name: str
     email: str | None
+    picture_url: str | None
 
 
 class ResidentRead(BuyerSummary):

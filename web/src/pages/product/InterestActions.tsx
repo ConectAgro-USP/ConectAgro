@@ -5,11 +5,12 @@ import { ApiError } from "../../api/client";
 import type { ProductDetail } from "../../api/products";
 import { SecondaryButton } from "../../components/Button";
 import { FormError } from "../../components/FormError";
+import { TEXT_LINK_CLASSES } from "../../components/linkClasses";
 import { useAction } from "../../hooks/useAction";
 import { useProductInterest } from "../../hooks/useProductInterest";
 import { chosenText, interestState, purchaseText } from "../../interestState";
 import { InterestForm } from "./InterestForm";
-import { NOTE_CLASSES, TEXT_LINK_CLASSES } from "./buyBox";
+import { NOTE_CLASSES } from "./buyBox";
 
 const NOTICE_CLASSES =
   "flex items-center gap-2 rounded-xl bg-lime-100 p-4 font-semibold text-lime-900";

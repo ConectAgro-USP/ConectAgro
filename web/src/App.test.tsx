@@ -1,31 +1,29 @@
 import { screen } from "@testing-library/react";
 import App from "./App";
-import { ana, anaAsBuyer, fakeAuth, renderWithAuth, stubSilentApi } from "./test/helpers";
+import { address } from "./test/address";
+import { fakeApi } from "./test/fakeApi";
+import { anaAsFarmer } from "./test/helpers";
+import { renderPage } from "./test/render";
 
 describe("App", () => {
-  it.each([
-    ["/", "Produtos disponíveis"],
-    ["/perfil", "Meu perfil"],
-  ])("shows the header with the page at %s", (url, heading) => {
-    stubSilentApi();
-    renderWithAuth(<App />, fakeAuth({ user: anaAsBuyer("APROVADO") }), url);
+  it("sends the visitor to the login", () => {
+    const api = fakeApi({});
 
-    expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Perfil" })).toBeInTheDocument();
-  });
+    renderPage(<App />, { url: "/perfil" });
 
-  it("shows no header before the profile is set up", () => {
-    renderWithAuth(<App />, fakeAuth({ user: ana }), "/");
-
-    const question = "Como você vai usar o ConectAgro?";
-    expect(screen.getByRole("heading", { name: question })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Perfil" })).not.toBeInTheDocument();
-  });
-
-  it("sends a visitor at /perfil to the login", () => {
-    renderWithAuth(<App />, fakeAuth(), "/perfil");
-
+    expect(address()).toBe("/login?proximo=%2Fperfil");
     expect(screen.getByRole("heading", { name: "Entrar" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Perfil" })).not.toBeInTheDocument();
+    expect(api.sent).toEqual([]);
+  });
+
+  it("tells another profile it has no access", () => {
+    const api = fakeApi({});
+
+    renderPage(<App />, { profile: anaAsFarmer, url: "/carrinho" });
+
+    const heading = screen.getByRole("heading", { name: "Página não encontrada" });
+    expect(heading).toBeInTheDocument();
+    expect(address()).toBe("/carrinho");
+    expect(api.sent).toEqual([]);
   });
 });
