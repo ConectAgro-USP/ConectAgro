@@ -4,7 +4,7 @@ import { NO_FILTERS, type HistoryFilters, type PurchaseStatus } from "../../api/
 import type { History } from "../../hooks/useHistory";
 import { BusyList } from "../BusyList";
 import { SecondaryButton } from "../Button";
-import { buttonClasses, filterToggleClasses } from "../buttonClasses";
+import { buttonClasses } from "../buttonClasses";
 import { FilterToggle } from "../FilterToggle";
 import { FormError } from "../FormError";
 import { PageTitle } from "../PageTitle";
@@ -12,7 +12,6 @@ import { ShowMore } from "../ShowMore";
 import { formatMoney } from "../../format";
 import { HistoryFilterFields } from "./HistoryFilterFields";
 
-const FILTER_BUTTON_CLASSES = `text-sm ${filterToggleClasses("compact")}`;
 const CLEAR_BUTTON_CLASSES =
   "mt-2 rounded py-2 font-bold text-lime-800 underline focus-visible:outline-2 " +
   "focus-visible:outline-lime-800";
@@ -72,7 +71,8 @@ export function HistoryLayout({
             panelId={filtersId}
             count={activeFilters}
             onToggle={() => setFiltersOpen(!filtersOpen)}
-            className={FILTER_BUTTON_CLASSES}
+            size="compact"
+            className="text-sm"
           />
         </PageTitle>
         {/* fica sempre no HTML para o botão ter para onde apontar */}

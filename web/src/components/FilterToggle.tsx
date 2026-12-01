@@ -1,11 +1,13 @@
 import { FunnelIcon } from "lucide-react";
+import { filterToggleClasses, type ButtonSize } from "./buttonClasses";
 
 interface FilterToggleProps {
   open: boolean;
   panelId: string;
   count: number;
   onToggle: () => void;
-  className: string;
+  size: ButtonSize;
+  className?: string;
 }
 
 export function FilterToggle({
@@ -13,7 +15,8 @@ export function FilterToggle({
   panelId,
   count,
   onToggle,
-  className,
+  size,
+  className = "",
 }: Readonly<FilterToggleProps>) {
   return (
     <button
@@ -21,7 +24,7 @@ export function FilterToggle({
       aria-expanded={open}
       aria-controls={panelId}
       onClick={onToggle}
-      className={className}
+      className={`${filterToggleClasses(size)} ${className}`}
     >
       <FunnelIcon aria-hidden="true" className="size-5" />
       {count === 0 ? "Filtrar" : `Filtros (${count})`}

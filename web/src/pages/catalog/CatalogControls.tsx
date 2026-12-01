@@ -1,7 +1,6 @@
 import { useId, useState, type SubmitEvent } from "react";
 import { CATALOG_SORTS, type CatalogFilters, type CatalogSort } from "../../api/products";
 import { PrimaryButton } from "../../components/Button";
-import { filterToggleClasses } from "../../components/buttonClasses";
 import { FilterToggle } from "../../components/FilterToggle";
 import { TextField } from "../../components/TextField";
 import { useSyncedValue } from "../../hooks/useSyncedValue";
@@ -10,7 +9,6 @@ import { parseQuantity, SORT_LABELS } from "./catalogParams";
 const SELECT_CLASSES =
   "h-14 w-full rounded-lg border border-stone-400 bg-white px-4 text-lg focus:border-lime-800 " +
   "focus:outline-1 focus:outline-lime-800";
-const FILTER_BUTTON_CLASSES = `${filterToggleClasses("large")} lg:hidden`;
 // abaixo de 1024 px o formulário abre no botão, acima fica sempre aberto
 const PANEL_CLASSES =
   "w-full gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end lg:grid lg:grid-cols-1 lg:items-stretch";
@@ -62,7 +60,8 @@ export function CatalogControls({ filters, onChange }: Readonly<CatalogControlsP
         panelId={panelId}
         count={active}
         onToggle={() => setOpen(!open)}
-        className={FILTER_BUTTON_CLASSES}
+        size="large"
+        className="lg:hidden"
       />
       <form
         id={panelId}

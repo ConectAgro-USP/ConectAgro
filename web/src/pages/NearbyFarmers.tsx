@@ -10,7 +10,6 @@ import { ShowMore } from "../components/ShowMore";
 import { formatCount } from "../format";
 import { useInterestLookup } from "../hooks/useInterestLookup";
 import { usePages } from "../hooks/usePages";
-import { useTracked } from "../hooks/useTracked";
 import { FarmerControls } from "./farmers/FarmerControls";
 import { farmerFiltersOf, farmerParamsOf } from "./farmers/farmerParams";
 
@@ -61,7 +60,7 @@ export function NearbyFarmers() {
   const { lastPage, replacing } = farmers;
   const total = lastPage?.total ?? 0;
   // a lista nova recria as linhas, e a rolagem não segue a que mudou de lugar
-  const [shownSearch] = useTracked(farmers.received, farmers.search);
+  const { shownSearch } = farmers;
   // o total fica com as palavras da busca dele até o novo chegar
   const shownFilters = farmerFiltersOf(new URLSearchParams(shownSearch ?? search));
   const empty = !farmers.loading && farmers.error === "" && farmers.items.length === 0;

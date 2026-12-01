@@ -1,4 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
+import { useRef } from "react";
 import { useSameLine } from "./useSameLine";
 
 // o jsdom não mede nem observa, então o teste diz onde a contagem começa
@@ -32,10 +33,11 @@ function stubLayout() {
 }
 
 function Title({ shown }: Readonly<{ shown: boolean }>) {
-  const [ref, sameLine] = useSameLine<HTMLParagraphElement>(shown);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [ref, sameLine] = useSameLine<HTMLParagraphElement>(titleRef, shown);
   return (
     <div>
-      <h1>Resultados para “Couve”</h1>
+      <h1 ref={titleRef}>Resultados para “Couve”</h1>
       <p ref={ref}>{sameLine ? "same line" : "own line"}</p>
     </div>
   );
@@ -47,7 +49,7 @@ describe("useSameLine", () => {
     resize = () => {};
   });
 
-  it("says the element shares the line when it starts beside the one before", () => {
+  it("says the element shares the line when it starts beside the title", () => {
     stubLayout();
     countTop = 12;
     render(<Title shown />);
@@ -55,7 +57,7 @@ describe("useSameLine", () => {
     expect(screen.getByText("same line")).toBeInTheDocument();
   });
 
-  it("says the element has its own line when it starts under the one before", () => {
+  it("says the element has its own line when it starts under the title", () => {
     stubLayout();
     countTop = 44;
     render(<Title shown />);

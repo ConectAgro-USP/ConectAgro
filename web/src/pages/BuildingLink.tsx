@@ -7,7 +7,8 @@ import { BuildingCard } from "../components/BuildingCard";
 import { BuildingLinkFields } from "../components/BuildingLinkFields";
 import { PrimaryButton, SecondaryButton } from "../components/Button";
 import { FormError } from "../components/FormError";
-import { homeLinkClasses, type HomeLinkVariant } from "../components/linkClasses";
+import type { ButtonVariant } from "../components/buttonClasses";
+import { homeLinkClasses } from "../components/linkClasses";
 import { PAGE_TITLE_CLASSES } from "../components/PageTitle";
 import { useAction } from "../hooks/useAction";
 import { useBuildingLink } from "../hooks/useBuildingLink";
@@ -30,7 +31,7 @@ function LinkPage({ title, children }: Readonly<{ title: string; children: React
 }
 
 // cada tela tem um botão verde e um branco, o link pode ser qualquer um
-function BackHomeLink({ variant }: Readonly<{ variant: HomeLinkVariant }>) {
+function BackHomeLink({ variant }: Readonly<{ variant: ButtonVariant }>) {
   return (
     <Link to="/" className={homeLinkClasses(variant)}>
       Voltar à página principal

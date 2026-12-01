@@ -8,7 +8,6 @@ import {
   type FarmerSort,
 } from "../../api/farmers";
 import { MAX_SEARCH_TERM } from "../../api/pagination";
-import { filterToggleClasses } from "../../components/buttonClasses";
 import { FilterChip } from "../../components/FilterChip";
 import { FilterToggle } from "../../components/FilterToggle";
 import { JOINED_BUTTON_CLASSES, JOINED_INPUT_CLASSES } from "../../components/joinedFieldClasses";
@@ -18,7 +17,6 @@ import { FIRST_DISTANCE, withProduct } from "./farmerParams";
 
 // as duas escolhas alinham os botões pela largura do rótulo
 const LABEL_CLASSES = "sm:w-28";
-const FILTER_BUTTON_CLASSES = `${filterToggleClasses("large")} self-start lg:hidden`;
 // abaixo de 1024 px Vende e Distância abrem no botão, acima ficam abertos
 const PANEL_CLASSES = "space-y-5 lg:block";
 
@@ -126,7 +124,8 @@ export function FarmerControls({ filters, onChange }: Readonly<FarmerControlsPro
         panelId={panelId}
         count={active}
         onToggle={() => setOpen(!open)}
-        className={FILTER_BUTTON_CLASSES}
+        size="large"
+        className="self-start lg:hidden"
       />
       <div id={panelId} className={`${open ? "block" : "hidden"} ${PANEL_CLASSES}`}>
         <div>

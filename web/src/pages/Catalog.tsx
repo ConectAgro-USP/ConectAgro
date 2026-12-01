@@ -9,18 +9,16 @@ import { useAuth, type AuthContextValue } from "../auth/AuthContext";
 import { buysForBuilding } from "../auth/buyerAccess";
 import { BusyList } from "../components/BusyList";
 import { SecondaryButton } from "../components/Button";
-import { FILTER_COLUMN, FILTER_LAYOUT, LIST_TITLE } from "../components/filterColumn";
+import { FILTER_COLUMN, FILTER_LAYOUT } from "../components/filterColumn";
 import { FormError } from "../components/FormError";
-import { PAGE_TITLE_CLASSES } from "../components/PageTitle";
 import { ProductSearch } from "../components/ProductSearch";
 import { ShowMore } from "../components/ShowMore";
 import { ProductRow } from "../components/farmers/ProductRow";
-import { formatCount } from "../format";
 import { useInterestLookup } from "../hooks/useInterestLookup";
 import { usePages } from "../hooks/usePages";
-import { useSameLine } from "../hooks/useSameLine";
 import { useTracked } from "../hooks/useTracked";
 import { CatalogControls } from "./catalog/CatalogControls";
+import { CatalogTitle } from "./catalog/CatalogTitle";
 import { catalogFiltersOf, clearFilters, hasFilters } from "./catalog/catalogParams";
 import { FilterChips } from "./catalog/FilterChips";
 import { VisitorWelcome } from "./catalog/VisitorWelcome";
@@ -34,15 +32,6 @@ function buildingOf(auth: AuthContextValue): string | null {
 // a coluna desce a altura de um título de uma linha, mude junto com o título
 function columnOffset(building: string | null): string {
   return building ? "lg:mt-18" : "lg:mt-10";
-}
-
-const COUNT_CLASSES = "text-lg text-stone-700";
-
-// sem largura, a contagem escondida não desce sob um título mais longo
-function countClasses(stale: boolean, besideTitle: boolean): string {
-  if (!stale) return COUNT_CLASSES;
-  if (!besideTitle) return `invisible ${COUNT_CLASSES}`;
-  return `invisible w-0 overflow-hidden whitespace-nowrap ${COUNT_CLASSES}`;
 }
 
 function sellerOf(product: CatalogProduct): string {
@@ -75,13 +64,12 @@ export function Catalog() {
     keepPrevious: true,
     keyOf: (product) => product.public_id,
   });
-  // a última contagem guarda o lugar, escondida, até a nova chegar
+  // depois de uma falha a lista some, e a última contagem segura a linha
   const [total] = useTracked(products.received, products.lastPage?.total);
   // a busca que falhou tira a lista, e a contagem também não vale para ela
   const staleTotal = products.replacing || products.lastPage === undefined;
-  const [countRef, countBesideTitle] = useSameLine<HTMLParagraphElement>(!staleTotal);
   // a lista nova recria as linhas, e a rolagem não segue a que mudou de lugar
-  const [shownSearch] = useTracked(products.received, products.search);
+  const { shownSearch } = products;
   const interests = useInterestLookup();
   const auth = useAuth();
   const building = buildingOf(auth);
@@ -102,27 +90,7 @@ export function Catalog() {
       {!auth.user && !filters.q && <VisitorWelcome />}
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-8">
         <div className={`${FILTER_LAYOUT} lg:grid-rows-[auto_1fr]`}>
-          <div className={LIST_TITLE}>
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <h1 className={`wrap-anywhere ${PAGE_TITLE_CLASSES}`}>
-                {filters.q ? `Resultados para “${filters.q}”` : "Produtos disponíveis"}
-              </h1>
-              {total !== null && (
-                <p
-                  ref={countRef}
-                  aria-hidden={staleTotal ? "true" : undefined}
-                  className={countClasses(staleTotal, countBesideTitle)}
-                >
-                  {formatCount(total, "produto", "produtos")}
-                </p>
-              )}
-            </div>
-            {building && (
-              <p title={building} className="mt-1 truncate text-lg text-stone-700">
-                Comprando para <span className="font-bold">{building}</span>
-              </p>
-            )}
-          </div>
+          <CatalogTitle q={filters.q} total={total} stale={staleTotal} building={building} />
           <aside
             aria-label="Busca e filtros"
             className={`${FILTER_COLUMN} lg:row-start-1 lg:row-span-2 ${columnOffset(building)}`}
