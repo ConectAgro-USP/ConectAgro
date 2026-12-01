@@ -60,18 +60,26 @@ describe("NearbyFarmers", () => {
     expect(screen.queryByRole("heading", { name: "João V." })).not.toBeInTheDocument();
   });
 
-  it("takes the old list away while the new distance is calculated", async () => {
+  it("keeps the old list busy and its total hidden while the distance is calculated", async () => {
     const later = deferred();
     renderFarmers(pageOf([joao]), later.promise);
     await findCard("João V.");
 
     await userEvent.click(screen.getByRole("button", { name: "Até 5 km" }));
 
-    expect(screen.queryByRole("heading", { name: "João V." })).not.toBeInTheDocument();
-    expect(screen.queryByText(/agricultor a até/)).not.toBeInTheDocument();
+    const old = await findCard("João V.");
+    expect(old.closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+    const oldTotal = screen.getByText("1 agricultor a até 15 km do seu prédio");
+    expect(oldTotal).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByText(/a até 5 km/)).not.toBeInTheDocument();
     expect(screen.getAllByRole("status")[0]).toHaveTextContent("Calculando as distâncias...");
     later.resolve(pageOf([maria]));
-    expect(await findCard("Maria S.")).toBeInTheDocument();
+
+    const card = await findCard("Maria S.");
+    expect(card.closest("[aria-busy]")).toHaveAttribute("aria-busy", "false");
+    expect(screen.queryByRole("heading", { name: "João V." })).not.toBeInTheDocument();
+    const total = screen.getByText("1 agricultor a até 5 km do seu prédio");
+    expect(total).not.toHaveAttribute("aria-hidden");
   });
 
   it("ignores the answer of a distance that is no longer chosen", async () => {

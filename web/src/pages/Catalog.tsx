@@ -7,6 +7,7 @@ import {
 } from "../api/products";
 import { useAuth, type AuthContextValue } from "../auth/AuthContext";
 import { buysForBuilding } from "../auth/buyerAccess";
+import { BusyList } from "../components/BusyList";
 import { SecondaryButton } from "../components/Button";
 import { FILTER_COLUMN, FILTER_LAYOUT, LIST_TITLE } from "../components/filterColumn";
 import { FormError } from "../components/FormError";
@@ -70,11 +71,17 @@ export function Catalog() {
   const [params, setParams] = useSearchParams();
   const filters = catalogFiltersOf(params);
   const search = catalogQueryOf(filters).toString();
-  const products = usePages(loadCatalogPage, search, { keyOf: (product) => product.public_id });
+  const products = usePages(loadCatalogPage, search, {
+    keepPrevious: true,
+    keyOf: (product) => product.public_id,
+  });
   // a última contagem guarda o lugar, escondida, até a nova chegar
   const [total] = useTracked(products.received, products.lastPage?.total);
-  const staleTotal = products.lastPage === undefined;
+  // a busca que falhou tira a lista, e a contagem também não vale para ela
+  const staleTotal = products.replacing || products.lastPage === undefined;
   const [countRef, countBesideTitle] = useSameLine<HTMLParagraphElement>(!staleTotal);
+  // a lista nova recria as linhas, e a rolagem não segue a que mudou de lugar
+  const [shownSearch] = useTracked(products.received, products.search);
   const interests = useInterestLookup();
   const auth = useAuth();
   const building = buildingOf(auth);
@@ -126,22 +133,24 @@ export function Catalog() {
           </aside>
           <div className="min-w-0 lg:col-start-2 lg:row-start-2">
             <FilterChips filters={filters} onChange={changeFilters} />
-            {products.items.length > 0 && (
-              <ul className="mt-6 space-y-4">
-                {products.items.map((product) => (
-                  <ProductRow
-                    key={product.public_id}
-                    product={product}
-                    interest={interests.get(product.public_id)}
-                    seller={sellerOf(product)}
-                    rating={{
-                      average: product.farmer_average_rating,
-                      count: product.farmer_reviews_count,
-                    }}
-                  />
-                ))}
-              </ul>
-            )}
+            <BusyList busy={products.replacing}>
+              {products.items.length > 0 && (
+                <ul key={shownSearch} className="mt-6 space-y-4">
+                  {products.items.map((product) => (
+                    <ProductRow
+                      key={product.public_id}
+                      product={product}
+                      interest={interests.get(product.public_id)}
+                      seller={sellerOf(product)}
+                      rating={{
+                        average: product.farmer_average_rating,
+                        count: product.farmer_reviews_count,
+                      }}
+                    />
+                  ))}
+                </ul>
+              )}
+            </BusyList>
             {empty && !filtered && <p className="mt-6 text-lg">Nenhum produto disponível agora.</p>}
             {empty && filtered && (
               <div className="flex flex-col items-center gap-6 pt-12 text-center text-xl">

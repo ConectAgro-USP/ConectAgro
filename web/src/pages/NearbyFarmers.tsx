@@ -1,5 +1,6 @@
 import { useSearchParams } from "react-router";
 import { DISTANCES, searchNearbyFarmers, type FarmerFilters } from "../api/farmers";
+import { BusyList } from "../components/BusyList";
 import { SecondaryButton } from "../components/Button";
 import { FarmerCard } from "../components/farmers/FarmerCard";
 import { FILTER_COLUMN, FILTER_LAYOUT, LIST_TITLE } from "../components/filterColumn";
@@ -9,11 +10,14 @@ import { ShowMore } from "../components/ShowMore";
 import { formatCount } from "../format";
 import { useInterestLookup } from "../hooks/useInterestLookup";
 import { usePages } from "../hooks/usePages";
+import { useTracked } from "../hooks/useTracked";
 import { FarmerControls } from "./farmers/FarmerControls";
 import { farmerFiltersOf, farmerParamsOf } from "./farmers/farmerParams";
 
 // o prédio sem o CEP no mapa não tem de onde medir a distância
 const NO_BUILDING_POINT = 409;
+
+const TOTAL_CLASSES = "pt-6 text-lg text-stone-600";
 
 // a busca vai como texto, que o usePages compara pelo valor
 function loadFarmersPage(search: string, page: number) {
@@ -44,14 +48,22 @@ export function NearbyFarmers() {
   const [params, setParams] = useSearchParams();
   const filters = farmerFiltersOf(params);
   const search = farmerParamsOf(filters).toString();
-  const farmers = usePages(loadFarmersPage, search, { keyOf: (farmer) => farmer.public_id });
+  const farmers = usePages(loadFarmersPage, search, {
+    keepPrevious: true,
+    keyOf: (farmer) => farmer.public_id,
+  });
   const interests = useInterestLookup();
   // voltar ou abrir um link troca o endereço, e a lista segue
   if (farmers.search !== search) {
     farmers.changeSearch(search);
   }
   const { distance } = filters;
-  const total = farmers.lastPage?.total ?? 0;
+  const { lastPage, replacing } = farmers;
+  const total = lastPage?.total ?? 0;
+  // a lista nova recria as linhas, e a rolagem não segue a que mudou de lugar
+  const [shownSearch] = useTracked(farmers.received, farmers.search);
+  // o total fica com as palavras da busca dele até o novo chegar
+  const shownFilters = farmerFiltersOf(new URLSearchParams(shownSearch ?? search));
   const empty = !farmers.loading && farmers.error === "" && farmers.items.length === 0;
   const largerDistance = DISTANCES.find((option) => distance !== null && option > distance);
   const filtered = filters.name !== "" || filters.products.length > 0;
@@ -76,15 +88,22 @@ export function NearbyFarmers() {
           </aside>
           <div className="min-w-0">
             {total > 0 && (
-              <p className="pt-6 text-lg text-stone-600">{totalText(total, filters)}</p>
+              <p
+                aria-hidden={replacing ? "true" : undefined}
+                className={replacing ? `invisible ${TOTAL_CLASSES}` : TOTAL_CLASSES}
+              >
+                {totalText(total, shownFilters)}
+              </p>
             )}
-            {farmers.items.length > 0 && (
-              <ul className="space-y-4 pt-4">
-                {farmers.items.map((farmer) => (
-                  <FarmerCard key={farmer.public_id} farmer={farmer} interests={interests} />
-                ))}
-              </ul>
-            )}
+            <BusyList busy={replacing}>
+              {farmers.items.length > 0 && (
+                <ul key={shownSearch} className="space-y-4 pt-4">
+                  {farmers.items.map((farmer) => (
+                    <FarmerCard key={farmer.public_id} farmer={farmer} interests={interests} />
+                  ))}
+                </ul>
+              )}
+            </BusyList>
             {empty && (
               <div className="flex flex-col items-center gap-6 pt-12 text-center text-xl">
                 <p>{emptyText(filters)}</p>

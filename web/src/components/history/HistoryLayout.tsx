@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { NO_FILTERS, type HistoryFilters, type PurchaseStatus } from "../../api/history";
 import type { History } from "../../hooks/useHistory";
+import { BusyList } from "../BusyList";
 import { SecondaryButton } from "../Button";
 import { buttonClasses, filterToggleClasses } from "../buttonClasses";
 import { FilterToggle } from "../FilterToggle";
@@ -93,8 +94,7 @@ export function HistoryLayout({
             </button>
           )}
         </div>
-        {/* a lista antiga fica mais clara na tela até a nova chegar */}
-        <div aria-busy={history.replacing} className={history.replacing ? "opacity-60" : undefined}>
+        <BusyList busy={history.replacing}>
           {lastPage && history.items.length > 0 && (
             <dl className="flex flex-wrap gap-x-10 gap-y-1 pt-8 text-lg">
               <Total label={statusLabels.ENTREGUE} value={lastPage.realized_total} />
@@ -102,7 +102,7 @@ export function HistoryLayout({
             </dl>
           )}
           {children}
-        </div>
+        </BusyList>
         {empty && (
           <div className="flex flex-col items-center gap-6 pt-12 text-center text-xl">
             <p className="max-w-xl">

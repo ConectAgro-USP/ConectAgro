@@ -37,6 +37,27 @@ describe("NearbyFarmers, loading the farmers", () => {
     expect(await findCard("Maria S.")).toBeInTheDocument();
   });
 
+  it("puts new cards in place of the old ones, even for a farmer in both lists", async () => {
+    renderFarmers(pageOf([joao]), pageOf([maria, joao]));
+    const old = await findCard("João V.");
+
+    await userEvent.click(screen.getByRole("button", { name: "Até 5 km" }));
+
+    await findCard("Maria S.");
+    expect(await findCard("João V.")).not.toBe(old);
+  });
+
+  it("drops the old farmers and their total when the new distance fails", async () => {
+    renderFarmers(pageOf([joao]), jsonResponse({}, 500));
+    await findCard("João V.");
+
+    await userEvent.click(screen.getByRole("button", { name: "Até 5 km" }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "João V." })).not.toBeInTheDocument();
+    expect(screen.queryByText(/agricultor a até/)).not.toBeInTheDocument();
+  });
+
   it.each([401, 403])("reloads the user when the API answers %i", async (status) => {
     const { auth } = renderFarmers(jsonResponse({ detail: "Sem acesso" }, status));
 
