@@ -34,7 +34,7 @@ describe("SignUp", () => {
 
     await submitSignUp(user, "senha-forte", "senha-forte");
 
-    const question = "Como você vai usar o ConectAgro?";
+    const question = "Seus interesses";
     expect(await screen.findByRole("heading", { name: question })).toBeInTheDocument();
     expect(api.sent.map((sent) => `${sent.method} ${sent.path}`)).toEqual([
       "GET /api/profiles/me",

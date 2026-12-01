@@ -1,7 +1,22 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Annotated
+from uuid import UUID
 
-from src.api.deps import CurrentUser, ProfileServiceDep, get_current_user
-from src.api.rate_limits import limit_profile_requests
+from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
+
+from src.api.deps import (
+    CurrentUser,
+    ProfileServiceDep,
+    UserPictureServiceDep,
+    get_current_user,
+)
+from src.api.picture_body import (
+    PICTURE_TOO_LARGE,
+    UNSUPPORTED_PICTURE_TYPE,
+    PictureBody,
+    declared_media_type,
+    picture_response,
+)
+from src.api.rate_limits import limit_profile_picture_uploads, limit_profile_requests
 from src.models.profile import (
     ApartmentCreate,
     ApartmentPreview,
@@ -22,8 +37,11 @@ from src.services.exceptions import (
     FieldNotInProfileError,
     InvalidCepError,
     InvalidCnpjError,
+    PictureTooLargeError,
     ProfileAlreadyExistsError,
+    ProfilePictureNotFoundError,
     RateLimitedError,
+    UnsupportedPictureTypeError,
 )
 
 router = APIRouter(prefix="/profiles", tags=["profiles"])
@@ -135,3 +153,48 @@ def update_my_profile(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, message) from None
     except PROFILE_ERRORS as error:
         raise http_error(error) from None
+
+
+@router.post(
+    "/me/picture",
+    response_model=ProfileRead,
+    dependencies=[Depends(limit_profile_picture_uploads)],
+)
+def upload_my_picture(
+    current_user: CurrentUser,
+    data: PictureBody,
+    picture_service: UserPictureServiceDep,
+    profile_service: ProfileServiceDep,
+    content_type: Annotated[str | None, Header()] = None,
+):
+    try:
+        user = picture_service.save_picture(current_user, data, declared_media_type(content_type))
+    except PictureTooLargeError:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, PICTURE_TOO_LARGE) from None
+    except UnsupportedPictureTypeError:
+        raise HTTPException(
+            status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, UNSUPPORTED_PICTURE_TYPE
+        ) from None
+    return profile_service.get_profile(user)
+
+
+@router.delete("/me/picture", response_model=ProfileRead)
+def delete_my_picture(
+    current_user: CurrentUser,
+    picture_service: UserPictureServiceDep,
+    profile_service: ProfileServiceDep,
+):
+    return profile_service.get_profile(picture_service.delete_picture(current_user))
+
+
+@router.get("/pictures/{public_id}", response_class=Response)
+def get_profile_picture(
+    public_id: UUID,
+    picture_service: UserPictureServiceDep,
+    if_none_match: Annotated[str | None, Header()] = None,
+) -> Response:
+    try:
+        picture = picture_service.get_picture(public_id)
+    except ProfilePictureNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Foto não encontrada") from None
+    return picture_response(picture, if_none_match)

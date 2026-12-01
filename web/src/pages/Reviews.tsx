@@ -10,6 +10,7 @@ import { ApiError } from "../api/client";
 import {
   createReview,
   RATINGS,
+  reviewableKey,
   updateReview,
   type AuthoredReview,
   type Reviewable,
@@ -19,8 +20,8 @@ import { SecondaryButton } from "../components/Button";
 import { buttonClasses } from "../components/buttonClasses";
 import { CARD_SURFACE } from "../components/surface";
 import { FormError } from "../components/FormError";
+import { PageTitle } from "../components/PageTitle";
 import { ShowMore, type PagedList } from "../components/ShowMore";
-import { TitleBar } from "../components/TitleBar";
 import {
   editReviewPath,
   FROM_APP,
@@ -89,9 +90,9 @@ function PendingCard({ reviewable }: Readonly<{ reviewable: Reviewable }>) {
     <li className={CARD_CLASSES}>
       <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-2">
         <div className="flex min-w-0 flex-1 basis-64 items-center gap-5">
-          <Avatar name={name} />
+          <Avatar name={name} url={reviewable.farmer_picture_url} />
           <div className="min-w-0">
-            <h3 className="text-2xl sm:text-3xl">{name}</h3>
+            <h3 className="text-2xl wrap-anywhere sm:text-3xl">{name}</h3>
             <p className="line-clamp-2 text-stone-600">{formatNames(reviewable.product_names)}</p>
           </div>
         </div>
@@ -117,9 +118,9 @@ function AuthoredCard({ review }: Readonly<{ review: AuthoredReview }>) {
     <li className={CARD_CLASSES}>
       <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-4">
         <div className="flex min-w-0 flex-1 basis-64 items-center gap-5">
-          <Avatar name={name} />
+          <Avatar name={name} url={review.farmer_picture_url} />
           <div className="min-w-0 space-y-1">
-            <h3 id={nameId} className="text-2xl sm:text-3xl">
+            <h3 id={nameId} className="text-2xl wrap-anywhere sm:text-3xl">
               {name}
             </h3>
             <RatingStars rating={review.rating} label={`Nota ${review.rating} de 5`} />
@@ -183,7 +184,7 @@ function ReviewLists({
           <ul aria-labelledby={pendingId} className="mt-6 space-y-6">
             {reviewables.map((reviewable) => (
               <PendingCard
-                key={`${reviewable.purchase_public_id}/${reviewable.farmer_public_id}`}
+                key={reviewableKey(reviewable)}
                 reviewable={reviewable}
               />
             ))}
@@ -289,6 +290,7 @@ export function Reviews() {
         <ReviewForm
           key={location.key}
           farmerName={farmerName(reviewable)}
+          farmerPictureUrl={reviewable.farmer_picture_url}
           context={deliveryContext(reviewable)}
           initial={{ rating: view.rating, comment: "" }}
           onSubmit={(values) =>
@@ -312,6 +314,7 @@ export function Reviews() {
         <ReviewForm
           key={location.key}
           farmerName={farmerName(review)}
+          farmerPictureUrl={review.farmer_picture_url}
           context={`Avaliação feita em ${formatFullDay(review.created_at)}`}
           initial={{ rating: review.rating, comment: review.comment }}
           editing
@@ -337,8 +340,12 @@ export function Reviews() {
 
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
-      <TitleBar title={TITLES[view.kind]} back={view.kind === "list" ? undefined : BACK_TO_LIST} />
-      <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <PageTitle
+          title={TITLES[view.kind]}
+          back={view.kind === "list" ? undefined : BACK_TO_LIST}
+          className="pb-6"
+        />
         <output className="block text-lg text-stone-600">
           {reviews.loading || searching ? "Carregando..." : ""}
         </output>

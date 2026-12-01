@@ -7,12 +7,13 @@ import { useDocumentTitle } from "./hooks/useDocumentTitle";
 import { useGoogleReturn } from "./hooks/useGoogleReturn";
 import { Cart } from "./pages/Cart";
 import { Dashboard } from "./pages/Dashboard";
+import { LinkStatusPage } from "./pages/LinkStatusPage";
 import { Login } from "./pages/Login";
 import { MyProfile } from "./pages/MyProfile";
 import { NotFound } from "./pages/NotFound";
 import { ProductDetail } from "./pages/ProductDetail";
 import { SignUp } from "./pages/SignUp";
-import { RESTRICTED_PAGES } from "./restrictedPages";
+import { LINK_STATUS_PATH, RESTRICTED_PAGES } from "./restrictedPages";
 
 function Titled({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
   useDocumentTitle(title);
@@ -52,17 +53,17 @@ export default function App() {
       />
       <Route
         element={
-          <ProtectedRoute openToVisitors>
+          <ProtectedRoute openToVisitors allowUnlinked>
             <AppShell />
           </ProtectedRoute>
         }
       >
         <Route path="/" element={<Home />} />
         <Route path="/produtos/:publicId" element={<ProductDetail />} />
-        {/* tudo neste grupo pede login, as páginas novas entram aqui */}
+        {/* pede login, a página que exige vínculo tem guarda própria */}
         <Route
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowUnlinked>
               <Outlet />
             </ProtectedRoute>
           }
@@ -75,6 +76,7 @@ export default function App() {
               </Titled>
             }
           />
+          <Route path={LINK_STATUS_PATH} element={<LinkStatusPage />} />
           {/* sem link no menu, o carrinho abre pelo ícone do cabeçalho */}
           <Route
             path="/carrinho"

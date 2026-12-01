@@ -127,17 +127,17 @@ def test_only_the_author_edits_the_review(olga, pedro):
 
 def test_farmer_reads_reviews_without_authors(world, marta, quico, purchase, review_url, story):
     keys = {"rating", "comment", "public_id", "created_at", "updated_at"}
-    farmer = marta.profile()["farmer"]["public_id"]
+    own_keys = keys | {"product_names", "delivered_at"}
     delivered(marta, story.theirs)
     added = quico.post(review_url.replace(purchase, story.theirs), json={"rating": 4})
     own = marta.get("/api/farmers/me/reviews")
-    public = world.visitor().get(f"/api/farmers/{farmer}/reviews")
+    public = world.visitor().get(f"/api/farmers/{marta.profile()['farmer']['public_id']}/reviews")
 
     assert [r.status_code for r in (added, own, public)] == [201, 200, 200]
-    for body, key in ((own.json(), "reviews"), (public.json(), "items")):
+    for body, key, fields in ((own.json(), "reviews", own_keys), (public.json(), "items", keys)):
         assert (body["average_rating"], body["reviews_count"]) == (3.33, 3)
         assert sorted(review["rating"] for review in body[key]) == [1, 4, 5]
-        assert all(set(review) == keys for review in body[key])
+        assert all(set(review) == fields for review in body[key])
 
 
 def test_rated_farmer_comes_first_in_the_catalog(olga, products):

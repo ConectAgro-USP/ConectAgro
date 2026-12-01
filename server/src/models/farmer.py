@@ -33,10 +33,15 @@ class Farmer(SQLModel, table=True):
     def short_name(self) -> str:
         return short_name(self.user.name)
 
+    @property
+    def picture_url(self) -> str | None:
+        return self.user.picture_url
+
 
 class FarmerSearchRead(SQLModel):
     public_id: UUID
     name: str
+    picture_url: str | None
     farm_name: str | None
     zip_code: str
     # None quando o prédio ou o agricultor não tem coordenadas

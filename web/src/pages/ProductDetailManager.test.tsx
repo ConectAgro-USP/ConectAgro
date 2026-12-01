@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { item, storeCart, storedCart } from "../test/cart";
 import { fakeApi } from "../test/fakeApi";
-import { anaAsManager, jsonResponse } from "../test/helpers";
+import { anaAsManager, jsonResponse, pageBody } from "../test/helpers";
 import { emptyReviews, sampleProduct } from "../test/productDetail";
 import { renderPage } from "../test/render";
 import { ProductDetail } from "./ProductDetail";
@@ -17,6 +17,7 @@ function renderAsManager() {
     "GET /api/products/prod-123": jsonResponse(sampleProduct),
     "GET /api/products/prod-123/contact": jsonResponse(farmerContact),
     "GET /api/farmers/farmer-1/reviews": jsonResponse(emptyReviews),
+    "GET /api/purchases/reviewable": jsonResponse(pageBody([])),
   });
   return renderPage(<ProductDetail />, {
     profile: anaAsManager,

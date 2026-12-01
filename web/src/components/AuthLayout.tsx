@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { Logo, LogoMark } from "./Logo";
+import type { StepDirection, StepTransitionState } from "../hooks/useStepTransition";
+import { BrandStack } from "./Logo";
+import { StepTransition } from "./StepTransition";
 
 const TITLE_CLASSES = "mb-8 text-4xl font-extrabold text-balance";
 const STEP_COUNT = 3;
@@ -25,32 +27,44 @@ function StepIndicator({ step }: Readonly<{ step: number }>) {
 
 interface AuthLayoutProps {
   title: string;
-  // só o cadastro tem etapas, a entrada e o vínculo não
-  step?: number;
   // a tela que troca de conteúdo leva o foco ao título por este id
   titleId?: string;
+  // só o cadastro tem etapas, a entrada e o vínculo não
+  step?: number;
+  // de onde o passo entra quando a página abre já nele
+  enter?: StepDirection;
+  transition?: StepTransitionState;
+  // o passo já saiu e o seguinte ainda não chegou
+  hideContent?: boolean;
   children: ReactNode;
 }
 
-export function AuthLayout({ title, step, titleId, children }: Readonly<AuthLayoutProps>) {
+export function AuthLayout({
+  title,
+  titleId,
+  step,
+  enter,
+  transition,
+  hideContent = false,
+  children,
+}: Readonly<AuthLayoutProps>) {
   return (
-    <main className="min-h-screen bg-white px-6 py-12 text-stone-900 sm:py-16">
+    <main className="min-h-screen overflow-x-clip bg-white px-6 py-12 text-stone-900 sm:py-16">
       <div className="mx-auto max-w-lg">
-        <div className="flex flex-col items-center gap-2">
-          <LogoMark />
-          <p className="text-3xl">
-            <Logo />
-          </p>
-        </div>
+        <BrandStack />
         {step !== undefined && <StepIndicator step={step} />}
-        <h1
-          id={titleId}
-          tabIndex={titleId ? -1 : undefined}
-          className={`${step === undefined ? "mt-10" : "mt-4"} ${TITLE_CLASSES}`}
-        >
-          {title}
-        </h1>
-        {children}
+        <StepTransition step={step} enter={enter} transition={transition}>
+          <div hidden={hideContent}>
+            <h1
+              id={titleId}
+              tabIndex={titleId ? -1 : undefined}
+              className={`${step === undefined ? "mt-10" : "mt-4"} ${TITLE_CLASSES}`}
+            >
+              {title}
+            </h1>
+            {children}
+          </div>
+        </StepTransition>
       </div>
     </main>
   );

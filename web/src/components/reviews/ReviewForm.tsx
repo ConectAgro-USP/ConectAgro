@@ -10,6 +10,7 @@ const TEXTAREA_CLASSES =
   "block min-h-40 w-full resize-y rounded-lg border border-stone-400 bg-white p-4 " +
   "focus:border-lime-800 focus:outline-1 focus:outline-lime-800 disabled:cursor-not-allowed";
 const NO_RATING = "Escolha uma nota de 1 a 5 estrelas";
+const BOX_CLASSES = "rounded-4xl border border-stone-200 bg-stone-100 px-6 sm:px-10";
 
 function submitLabel(editing: boolean, pending: boolean): string {
   if (editing) {
@@ -20,18 +21,25 @@ function submitLabel(editing: boolean, pending: boolean): string {
 
 interface ReviewFormProps {
   farmerName: string;
+  farmerPictureUrl?: string | null;
   context: string;
   initial: ReviewCreate;
   editing?: boolean;
+  focusOnMount?: boolean;
+  // sem a caixa, o formulário fica numa seção que já tem título
+  flat?: boolean;
   onSubmit: (review: ReviewCreate) => Promise<void>;
-  onCancel: () => void;
+  onCancel?: () => void;
 }
 
 export function ReviewForm({
   farmerName,
+  farmerPictureUrl = null,
   context,
   initial,
   editing = false,
+  focusOnMount = true,
+  flat = false,
   onSubmit,
   onCancel,
 }: Readonly<ReviewFormProps>) {
@@ -41,10 +49,11 @@ export function ReviewForm({
   const heading = useRef<HTMLHeadingElement>(null);
   const commentId = useId();
   const counterId = useId();
+  const Heading = flat ? "h3" : "h2";
 
   useEffect(() => {
-    heading.current?.focus();
-  }, []);
+    if (focusOnMount) heading.current?.focus();
+  }, [focusOnMount]);
 
   function chooseRating(chosen: number) {
     setRating(chosen);
@@ -61,17 +70,13 @@ export function ReviewForm({
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="rounded-4xl border border-stone-200 bg-stone-100 px-6 sm:px-10"
-    >
+    <form onSubmit={handleSubmit} noValidate className={flat ? "" : BOX_CLASSES}>
       <div className="flex items-center gap-5 py-8">
-        <Avatar name={farmerName} />
+        <Avatar name={farmerName} url={farmerPictureUrl} />
         <div className="min-w-0">
-          <h2 ref={heading} tabIndex={-1} className="text-2xl outline-none sm:text-3xl">
+          <Heading ref={heading} tabIndex={-1} className="text-2xl outline-none sm:text-3xl">
             {farmerName}
-          </h2>
+          </Heading>
           <p className="text-stone-600">{context}</p>
         </div>
       </div>
@@ -104,9 +109,11 @@ export function ReviewForm({
       <div className="space-y-4 border-t border-stone-300 py-6">
         <FormError message={error} />
         <div className="flex flex-wrap justify-end gap-3">
-          <SecondaryButton disabled={pending} onClick={onCancel}>
-            Cancelar
-          </SecondaryButton>
+          {onCancel && (
+            <SecondaryButton disabled={pending} onClick={onCancel}>
+              Cancelar
+            </SecondaryButton>
+          )}
           <PrimaryButton disabled={pending}>{submitLabel(editing, pending)}</PrimaryButton>
         </div>
       </div>

@@ -5,10 +5,11 @@ import type { BuildingNeed } from "../api/interests";
 import { BOTTOM_BAR_OFFSET } from "../components/BottomNav";
 import { PrimaryButton, SecondaryButton } from "../components/Button";
 import { FormError } from "../components/FormError";
+import { PageTitle } from "../components/PageTitle";
 import { ProductPicture } from "../components/ProductPicture";
+import { CHECKED_OUTLINE } from "../components/selection";
 import { ShowMore } from "../components/ShowMore";
 import { CARD_SURFACE } from "../components/surface";
-import { TitleBar } from "../components/TitleBar";
 import { ToggleGroup } from "../components/ToggleGroup";
 import {
   formatCount,
@@ -22,20 +23,20 @@ import { useBuildingNeeds } from "../hooks/useBuildingNeeds";
 import { CART_LIMIT, useCart } from "../hooks/useCart";
 
 const ROW_CLASSES =
-  `overflow-hidden ${CARD_SURFACE} has-checked:border-lime-800 has-checked:bg-lime-50 ` +
+  `overflow-hidden ${CARD_SURFACE} has-checked:border-lime-800 ${CHECKED_OUTLINE} ` +
   "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 " +
   "has-focus-visible:outline-lime-800";
-const LABEL_CLASSES =
-  "flex cursor-pointer items-start gap-4 p-4 has-disabled:cursor-not-allowed sm:p-5";
+const LABEL_CLASSES = "flex cursor-pointer has-disabled:cursor-not-allowed";
+const FIELDS_CLASSES = "flex min-w-0 flex-1 items-start gap-4 p-4 sm:p-5";
 const LINK_CLASSES =
   "rounded font-bold text-lime-800 underline focus-visible:outline-2 " +
   "focus-visible:outline-lime-800";
 // no celular a barra fica sobre a navegação, na tela larga no fim da lista
 const BAR_CLASSES =
   `fixed inset-x-0 ${BOTTOM_BAR_OFFSET} z-20 border-t ` +
-  "border-stone-300 bg-white px-4 py-3 md:sticky md:bottom-4 md:mt-6 md:rounded-3xl " +
-  "md:border md:px-6 md:py-4 md:shadow-sm";
-const MAIN_CLASSES = "min-h-screen bg-stone-50 text-stone-900 md:pb-16";
+  "border-stone-300 bg-white px-4 py-3 lg:sticky lg:bottom-4 lg:mt-6 lg:rounded-3xl " +
+  "lg:border lg:px-6 lg:py-4 lg:shadow-sm";
+const MAIN_CLASSES = "min-h-screen bg-stone-50 text-stone-900 lg:pb-16";
 const BAR_ROW_CLASSES =
   "mx-auto flex max-w-5xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4";
 const ORDERS = [
@@ -67,52 +68,59 @@ function NeedRow({ need, selected, onSelect }: Readonly<NeedRowProps>) {
   const { product } = need;
   const seller = sellerName(product.farmer);
   const soldOut = !inStock(need);
-  const excess = need.total_quantity - product.quantity;
+  // sem estoque, o aviso de falta já basta
+  const excess = soldOut ? 0 : need.total_quantity - product.quantity;
+  // o produto abre com o total dos interesses, até o estoque
+  const startAt = Math.min(need.total_quantity, product.quantity);
   const noteId = useId();
+  const excessId = useId();
+  const notes = [soldOut && noteId, excess > 0 && excessId].filter(Boolean).join(" ");
 
   return (
     <li className={ROW_CLASSES}>
       {/* o rótulo envolve a caixa, então a linha inteira seleciona */}
       <label className={LABEL_CLASSES}>
-        <input
-          type="checkbox"
-          aria-label={`Selecionar ${product.name} de ${seller}`}
-          aria-describedby={soldOut ? noteId : undefined}
-          checked={selected}
-          disabled={soldOut}
-          onChange={(event) => onSelect(event.target.checked)}
-          className="mt-1 size-6 shrink-0 accent-lime-800 focus-visible:outline-none"
-        />
-        <ProductPicture url={product.picture_url} className="w-16 shrink-0 rounded-xl sm:w-28" />
-        <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-bold break-words">{product.name}</h2>
-          <p className="break-words text-stone-700">{seller}</p>
-          <p className="text-stone-700">{totalOf(need)}</p>
-          <p className="text-stone-700">
-            {formatUnitPrice(product.price, product.unit)},{" "}
-            {formatStock(product.quantity, product.unit)}
-          </p>
-          <p className="font-bold">
-            Custo estimado{" "}
-            <span className="tabular-nums">
-              {formatMoney(need.total_quantity * Number(product.price))}
-            </span>
-          </p>
-          {soldOut && (
-            <p id={noteId} className="font-bold text-amber-700">
-              Sem estoque
+        <ProductPicture url={product.picture_url} className="w-16 shrink-0 sm:w-28" fill />
+        <div className={FIELDS_CLASSES}>
+          <input
+            type="checkbox"
+            aria-label={`Selecionar ${product.name} de ${seller}`}
+            aria-describedby={notes || undefined}
+            checked={selected}
+            disabled={soldOut}
+            onChange={(event) => onSelect(event.target.checked)}
+            className="mt-1 size-6 shrink-0 accent-lime-800 focus-visible:outline-none"
+          />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl font-bold break-words">{product.name}</h2>
+            <p className="break-words text-stone-700">{seller}</p>
+            <p className="text-stone-700">{totalOf(need)}</p>
+            <p className="text-stone-700">
+              {formatUnitPrice(product.price, product.unit)},{" "}
+              {formatStock(product.quantity, product.unit)}
             </p>
-          )}
-          {excess > 0 && (
-            <p className="font-bold text-red-700">
-              O interesse total excede o estoque em {formatQuantity(excess, product.unit)}.
+            <p className="font-bold">
+              Custo estimado{" "}
+              <span className="tabular-nums">
+                {formatMoney(need.total_quantity * Number(product.price))}
+              </span>
             </p>
-          )}
+            {soldOut && (
+              <p id={noteId} className="font-bold text-amber-700">
+                Sem estoque
+              </p>
+            )}
+            {excess > 0 && (
+              <p id={excessId} className="font-bold text-red-700">
+                O interesse total excede o estoque em {formatQuantity(excess, product.unit)}.
+              </p>
+            )}
+          </div>
         </div>
       </label>
       <p className="border-t border-stone-200 px-4 py-3 sm:px-5">
         <Link
-          to={`/produtos/${product.public_id}?quantity=${Math.min(need.total_quantity, product.quantity)}`}
+          to={`/produtos/${product.public_id}?quantity=${startAt}`}
           aria-label={`Ver o produto ${product.name}`}
           className={LINK_CLASSES}
         >
@@ -166,8 +174,8 @@ export function BuildingNeeds() {
   return (
     // a barra presa no celular não pode cobrir o fim da lista
     <main className={`${MAIN_CLASSES} ${selected.length > 0 ? "pb-40" : "pb-16"}`}>
-      <TitleBar title="Necessidades do prédio" />
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <PageTitle title="Necessidades do prédio" />
         <ToggleGroup
           label="Ordenar por quantidade total"
           options={ORDERS}

@@ -6,6 +6,7 @@ export const lastDelivery: Reviewable = {
   purchase_public_id: "compra-2",
   farmer_public_id: "agricultor-1",
   farmer_short_name: "Osvaldo S.",
+  farmer_picture_url: null,
   delivered_at: "2026-11-19T15:00:00Z",
   product_names: ["Mandioca", "Alface"],
 };
@@ -14,6 +15,7 @@ export const fromMaria: Reviewable = {
   purchase_public_id: "compra-3",
   farmer_public_id: "agricultor-2",
   farmer_short_name: "Maria F.",
+  farmer_picture_url: null,
   delivered_at: "2026-11-12T15:00:00Z",
   product_names: ["Laranja"],
 };
@@ -30,7 +32,11 @@ export const savedReview: Review = {
   updated_at: null,
 };
 
-export const mine: AuthoredReview = { ...savedReview, farmer_short_name: "Osvaldo S." };
+export const mine: AuthoredReview = {
+  ...savedReview,
+  farmer_short_name: "Osvaldo S.",
+  farmer_picture_url: null,
+};
 
 export const OSVALDO_URL = "/avaliar?compra=compra-2&agricultor=agricultor-1";
 

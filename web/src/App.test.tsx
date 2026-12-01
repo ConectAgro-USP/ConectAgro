@@ -21,7 +21,7 @@ describe("App", () => {
 
     renderPage(<App />, { profile: anaAsFarmer, url: "/carrinho" });
 
-    const heading = screen.getByRole("heading", { name: "Você não tem acesso a esta página" });
+    const heading = screen.getByRole("heading", { name: "Página não encontrada" });
     expect(heading).toBeInTheDocument();
     expect(address()).toBe("/carrinho");
     expect(api.sent).toEqual([]);

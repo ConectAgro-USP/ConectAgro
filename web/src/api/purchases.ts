@@ -12,6 +12,7 @@ export interface PurchasePart {
   public_id: string;
   farmer_public_id: string;
   farmer_short_name: string;
+  farmer_picture_url: string | null;
   status: PurchaseStatus;
   closed_at: string | null;
   total: string;

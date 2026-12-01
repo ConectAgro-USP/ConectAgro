@@ -1,11 +1,11 @@
 import type { MyProductCounts } from "../../api/products";
+import { SELECTED_OUTLINE } from "../selection";
 import type { ProductTab } from "./productState";
 
 const TAB_CLASSES =
-  "flex h-12 items-center gap-2 rounded-full border px-5 font-bold focus-visible:outline-2 " +
+  "flex h-12 items-center gap-2 rounded-full border border-stone-400 bg-white px-5 font-bold " +
+  "hover:bg-stone-100 aria-pressed:border-lime-800 focus-visible:outline-2 " +
   "focus-visible:outline-offset-2 focus-visible:outline-lime-800";
-const CHOSEN_CLASSES = "border-stone-800 bg-stone-800 text-white";
-const OTHER_CLASSES = "border-stone-400 bg-white hover:bg-stone-100";
 const TABS: { id: ProductTab; label: string }[] = [
   { id: "all", label: "Todos" },
   { id: "available", label: "Disponíveis" },
@@ -27,7 +27,7 @@ export function ProductTabs({ counts, chosen, onChoose }: Readonly<ProductTabsPr
           type="button"
           aria-pressed={tab.id === chosen}
           onClick={() => onChoose(tab.id)}
-          className={`${TAB_CLASSES} ${tab.id === chosen ? CHOSEN_CLASSES : OTHER_CLASSES}`}
+          className={tab.id === chosen ? `${TAB_CLASSES} ${SELECTED_OUTLINE}` : TAB_CLASSES}
         >
           {tab.label}
           <span className="tabular-nums">{counts[tab.id]}</span>

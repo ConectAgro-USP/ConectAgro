@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { CheckCircleIcon, ShoppingCartIcon } from "lucide-react";
-import { Link, useLocation } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import type { ProductDetail } from "../../api/products";
 import { PrimaryButton } from "../../components/Button";
 import { FormError } from "../../components/FormError";
+import { TEXT_LINK_CLASSES } from "../../components/linkClasses";
 import { formatQuantity } from "../../format";
 import { CART_FULL, useCart } from "../../hooks/useCart";
 import { ProductContact } from "./ProductContact";
 import { QuantityField } from "./QuantityField";
-import { TEXT_LINK_CLASSES, upToHint } from "./buyBox";
+import { upToHint } from "./buyBox";
 
 const ICON_BUTTON_CLASSES = "flex w-full items-center justify-center gap-2";
 
@@ -21,23 +22,20 @@ interface CartBoxProps {
 // o síndico põe o produto no carrinho, e a compra sai de lá
 export function CartBox({ product, isAvailable, stock }: Readonly<CartBoxProps>) {
   const cart = useCart();
-  const location = useLocation();
+  const [params] = useSearchParams();
   const inCart = cart.quantityOf(product.public_id);
-  const requested = Number(new URLSearchParams(location.search).get("quantity"));
-  const initialQuantity = Number.isInteger(requested) && requested > 0
-    ? Math.min(requested, product.quantity)
-    : 1;
-  const [selectedQuantity, setSelectedQuantity] = useState(
-    isAvailable ? String(initialQuantity) : "",
-  );
+  // começa no total das necessidades, ou no que já está no carrinho
+  const sent = Number(params.get("quantity"));
+  const start = Number.isInteger(sent) && sent > 0 ? sent : Math.max(inCart, 1);
+  const first = Math.min(start, product.quantity);
+  const [selectedQuantity, setSelectedQuantity] = useState(isAvailable ? String(first) : "");
   const [added, setAdded] = useState(false);
   const [cartError, setCartError] = useState("");
   const requestedQuantity = Number(selectedQuantity);
   const exceeds = requestedQuantity > product.quantity;
   const canAdd = isAvailable && requestedQuantity > 0 && !exceeds && !added;
 
-  const hint = upToHint(product);
-
+  // a quantidade escolhida troca a que já estava no carrinho
   function handleAddToCart() {
     const item = {
       productPublicId: product.public_id,
@@ -56,7 +54,7 @@ export function CartBox({ product, isAvailable, stock }: Readonly<CartBoxProps>)
           stock={stock}
           value={selectedQuantity}
           disabled={!isAvailable}
-          hint={isAvailable ? hint : null}
+          hint={isAvailable ? upToHint(product) : null}
           exceeds={exceeds}
           onChange={(value) => {
             setSelectedQuantity(value);

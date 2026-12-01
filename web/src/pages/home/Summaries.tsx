@@ -52,13 +52,9 @@ export function SalesSummary({ page }: Readonly<{ page: HistoryPage<Sale> }>) {
 // a API conta todos os produtos, não só os da primeira página
 function countLines(counts: MyProductCounts) {
   return [
-    { label: "Disponíveis", count: counts.available, dot: "bg-lime-700" },
-    { label: "Esgotados", count: counts.sold_out, dot: "bg-amber-700" },
-    {
-      label: `Vencem em até ${EXPIRING_SOON_DAYS} dias`,
-      count: counts.expiring_soon,
-      dot: "bg-red-700",
-    },
+    { label: "Disponíveis", count: counts.available },
+    { label: "Esgotados", count: counts.sold_out },
+    { label: `Vencem em até ${EXPIRING_SOON_DAYS} dias`, count: counts.expiring_soon },
   ];
 }
 
@@ -67,10 +63,7 @@ export function ProductsSummary({ counts }: Readonly<{ counts: MyProductCounts }
     <dl className="divide-y divide-stone-200 text-lg">
       {countLines(counts).map((line) => (
         <div key={line.label} className="flex items-center justify-between gap-4 py-2">
-          <dt className="flex items-center gap-3">
-            <span aria-hidden="true" className={`size-3 shrink-0 rounded-full ${line.dot}`} />
-            {line.label}
-          </dt>
+          <dt>{line.label}</dt>
           <dd className="text-2xl font-bold tabular-nums">{line.count}</dd>
         </div>
       ))}

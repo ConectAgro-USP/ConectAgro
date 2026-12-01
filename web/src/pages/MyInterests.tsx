@@ -1,7 +1,7 @@
 import { SecondaryButton } from "../components/Button";
 import { FormError } from "../components/FormError";
+import { PageTitle } from "../components/PageTitle";
 import { ShowMore } from "../components/ShowMore";
-import { TitleBar } from "../components/TitleBar";
 import { formatMoney } from "../format";
 import { useMyInterests } from "../hooks/useMyInterests";
 import { InterestCard } from "./interests/InterestCard";
@@ -16,8 +16,8 @@ export function MyInterests() {
 
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
-      <TitleBar title="Meus interesses" />
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <PageTitle title="Meus interesses" />
         {empty && (
           <p className="pt-12 text-center text-xl text-balance">
             Você ainda não registrou interesses. Abra um produto no catálogo e informe a

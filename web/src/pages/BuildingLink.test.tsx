@@ -1,5 +1,5 @@
 import { screen } from "@testing-library/react";
-import { confirmBuilding, edificioBauru, NAME_SEARCH_WAIT, typeInto } from "../test/buildings";
+import { edificioBauru, NAME_SEARCH_WAIT, typeInto } from "../test/buildings";
 import { fakeApi } from "../test/fakeApi";
 import {
   anaAsBuyer,
@@ -22,8 +22,7 @@ describe("BuildingLink", () => {
     const { user } = renderPage(<PendingLink />, { profile: anaAsBuyer("PENDENTE") });
     await user.click(screen.getByRole("button", { name: "Trocar de prédio" }));
     await typeInto("Nome do prédio", "Bauru");
-    await screen.findByLabelText("Este é o seu condomínio?", {}, NAME_SEARCH_WAIT);
-    await confirmBuilding();
+    await screen.findByText(edificioBauru.building_name, {}, NAME_SEARCH_WAIT);
 
     await user.click(screen.getByRole("button", { name: "Pedir vínculo" }));
 
@@ -35,15 +34,19 @@ describe("BuildingLink", () => {
   });
 
   it("asks again after a refusal", async () => {
+    let asked = false;
+    // como no servidor, o perfil fica pendente depois do pedido
     const api = fakeApi({
-      "GET /api/profiles/me": jsonResponse(anaAsBuyer("RECUSADO")),
+      "GET /api/profiles/me": () => jsonResponse(anaAsBuyer(asked ? "PENDENTE" : "RECUSADO")),
       [SEARCH]: jsonResponse([villageVilaVerdeMatch]),
-      [LINK]: jsonResponse(anaAsBuyer("PENDENTE")),
+      [LINK]: () => {
+        asked = true;
+        return jsonResponse(anaAsBuyer("PENDENTE"));
+      },
     });
     const errors = vi.spyOn(console, "error");
-    const { user } = renderApp("/");
-    await screen.findByLabelText("Este é o seu condomínio?");
-    await confirmBuilding();
+    const { user } = renderApp("/vinculo");
+    await screen.findByText(villageVilaVerdeMatch.building_name);
 
     await user.click(screen.getByRole("button", { name: "Pedir vínculo" }));
 

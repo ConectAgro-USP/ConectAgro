@@ -2,16 +2,13 @@ import type { Page } from "../api/pagination";
 import {
   listAuthoredReviews,
   listReviewable,
+  reviewableKey,
   type AuthoredReview,
   type Review,
   type Reviewable,
 } from "../api/reviews";
 import { addItem, removeItem, replaceItem } from "./pageEdits";
 import { usePages } from "./usePages";
-
-function reviewableKey(reviewable: Reviewable): string {
-  return `${reviewable.purchase_public_id}/${reviewable.farmer_public_id}`;
-}
 
 function reviewKey(review: AuthoredReview): string {
   return review.public_id;

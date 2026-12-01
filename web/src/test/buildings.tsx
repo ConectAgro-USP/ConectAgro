@@ -17,7 +17,3 @@ export const NAME_SEARCH_WAIT = { timeout: 3000 };
 export async function typeInto(label: string, text: string) {
   await userEvent.type(screen.getByLabelText(label), text);
 }
-
-export function confirmBuilding() {
-  return userEvent.click(screen.getByLabelText("Este é o seu condomínio?"));
-}

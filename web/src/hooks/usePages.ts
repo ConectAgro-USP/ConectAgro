@@ -59,6 +59,8 @@ export interface Pages<Search, P extends PageOf> {
   refresh: () => void;
   // muda a cada página que chega, mas não com as falhas nem com as escritas
   received: object | null;
+  // a busca da lista na tela, que segue a anterior enquanto a nova carrega
+  shownSearch: Search | null;
   // muda as páginas na tela depois de uma escrita, sem pedir de novo
   editPages: (edit: Edit<P>, change?: Change) => void;
 }
@@ -241,6 +243,7 @@ export function usePages<Search, P extends PageOf>(
     restart,
     refresh,
     received: loaded.arrived,
+    shownSearch: loaded.arrived?.search ?? null,
     editPages,
   };
 }

@@ -8,7 +8,7 @@ interface Chosen {
   preview: string;
 }
 
-export function usePictureChoice() {
+export function usePictureChoice(edges?: readonly number[]) {
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState("");
@@ -25,7 +25,7 @@ export function usePictureChoice() {
     const attempt = latest.current;
     setPreparing(true);
     setError("");
-    shrinkPicture(file)
+    shrinkPicture(file, undefined, edges)
       .then((blob) => {
         if (attempt === latest.current) setChosen({ blob, preview: URL.createObjectURL(blob) });
       })

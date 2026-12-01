@@ -9,7 +9,7 @@ export interface Resident {
   link_status: LinkStatus;
   link_requested_at: string;
   // a API só manda o e-mail enquanto o pedido espera resposta
-  user: { name: string; email: string | null };
+  user: { name: string; email: string | null; picture_url: string | null };
 }
 
 export function listResidents(status: LinkStatus, page: number): Promise<Page<Resident>> {

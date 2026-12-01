@@ -29,6 +29,7 @@ export interface BuyerRead {
 }
 
 export interface FarmerRead {
+  public_id: string;
   farm_name: string | null;
   zip_code: string;
 }
@@ -36,6 +37,7 @@ export interface FarmerRead {
 export interface ProfileRead {
   name: string;
   email: string;
+  picture_url: string | null;
   cellphone: string | null;
   homephone: string | null;
   profile_type: ProfileType | null;
@@ -107,6 +109,19 @@ export function updateBuyerLink(link: BuyerLink): Promise<ProfileRead> {
 
 export function updateProfile(changes: ProfileUpdate): Promise<ProfileRead> {
   return sendJson("PATCH", "/profiles/me", changes);
+}
+
+// o corpo são os bytes da foto, que o shrinkPicture sempre gera em JPEG
+export function uploadProfilePicture(picture: Blob): Promise<ProfileRead> {
+  return apiFetch<ProfileRead>("/profiles/me/picture", {
+    method: "POST",
+    body: picture,
+    headers: { "Content-Type": "image/jpeg" },
+  });
+}
+
+export function removeProfilePicture(): Promise<ProfileRead> {
+  return apiFetch<ProfileRead>("/profiles/me/picture", { method: "DELETE" });
 }
 
 export function previewApartment(cnpj: string): Promise<ApartmentPreview> {

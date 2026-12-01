@@ -20,8 +20,10 @@ export interface BuildingLinkForm {
   mode: SearchMode;
   changeMode: (mode: SearchMode) => void;
   search: BuildingLookup<ApartmentMatch[]>;
+  // o único prédio achado, que já é a escolha sem nada para marcar
+  onlyFound: ApartmentMatch | null;
   changeQuery: (query: string) => void;
-  choose: (building: ApartmentMatch | null) => void;
+  choose: (building: ApartmentMatch) => void;
   block: string;
   setBlock: (block: string) => void;
   unit: string;
@@ -35,6 +37,7 @@ export function useBuildingLink(initial: InitialLink): BuildingLinkForm {
   const byCnpj = useBuildingLookup(findApartments, initial.cnpj);
   const byName = useBuildingLookup(findApartmentsByName, "", NAME_RULE);
   const search = mode === "cnpj" ? byCnpj : byName;
+  const onlyFound = search.found?.length === 1 ? search.found[0] : null;
   const [chosen, setChosen] = useState<ApartmentMatch | null>(null);
   const [block, setBlock] = useState(initial.block);
   const [unit, setUnit] = useState(initial.unit);
@@ -50,16 +53,20 @@ export function useBuildingLink(initial: InitialLink): BuildingLinkForm {
   }
 
   function readLink(): BuyerLink | null {
-    if (search.requireFound() === null || chosen === null) {
+    const found = search.requireFound();
+    // vale mesmo com outro prédio marcado antes numa lista maior
+    const building = onlyFound ?? chosen;
+    if (found === null || building === null) {
       return null;
     }
-    return { apartment_public_id: chosen.public_id, block: emptyToNull(block), unit };
+    return { apartment_public_id: building.public_id, block: emptyToNull(block), unit };
   }
 
   return {
     mode,
     changeMode,
     search,
+    onlyFound,
     changeQuery,
     choose: setChosen,
     block,

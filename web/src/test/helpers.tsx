@@ -13,6 +13,7 @@ export const ana: ProfileRead = {
   farmer: null,
   apartment: null,
   buyer: null,
+  picture_url: null,
 };
 
 export const villageVilaVerde: ApartmentSummary = {
@@ -37,7 +38,7 @@ export function anaAsBuyer(linkStatus: LinkStatus): ProfileRead {
 export const anaAsFarmer: ProfileRead = {
   ...ana,
   profile_type: "farmer",
-  farmer: { farm_name: "Sítio Boa Vista", zip_code: "01310200" },
+  farmer: { public_id: "agricultor-1", farm_name: "Sítio Boa Vista", zip_code: "01310200" },
 };
 
 export const anaAsManager: ProfileRead = {

@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { fakeApi, noContent, type Reply } from "../test/fakeApi";
-import { anaAsBuyer, jsonResponse } from "../test/helpers";
+import { anaAsBuyer, jsonResponse, pageBody } from "../test/helpers";
 import { interestsResponse } from "../test/interests";
 import { emptyReviews, managerContact, sampleProduct } from "../test/productDetail";
 import { delivered, inPurchase, openInterest } from "../test/productInterest";
@@ -22,6 +22,7 @@ function renderProduct(interests: Reply | Reply[], more: Record<string, Reply | 
     [INTERESTS]: interests,
     "GET /api/products/prod-123/contact": jsonResponse(managerContact),
     "GET /api/farmers/farmer-1/reviews": jsonResponse(emptyReviews),
+    "GET /api/purchases/reviewable": jsonResponse(pageBody([])),
     ...more,
   });
   const page = renderPage(<ProductDetail />, {

@@ -5,9 +5,9 @@ import { TextField } from "../../components/TextField";
 import { useAction } from "../../hooks/useAction";
 import { CpfField } from "./CpfField";
 import { PhoneFields, type Phones } from "./PhoneFields";
-import { ProfileForm } from "./ProfileForm";
+import { ProfileForm, type ProfileStepProps } from "./ProfileForm";
 
-export function FarmerForm({ onBack }: Readonly<{ onBack: () => void }>) {
+export function FarmerForm({ onBack, transition, loginInstead }: Readonly<ProfileStepProps>) {
   const { saveProfile } = useAuth();
   const { error, pending, run } = useAction();
   const [phones, setPhones] = useState<Phones>({ cellphone: "", homephone: "" });
@@ -29,9 +29,11 @@ export function FarmerForm({ onBack }: Readonly<{ onBack: () => void }>) {
 
   return (
     <ProfileForm
-      title="Dados do sítio"
+      title="Seu sítio"
       onSubmit={handleSubmit}
       onBack={onBack}
+      transition={transition}
+      loginInstead={loginInstead}
       error={error}
       pending={pending}
     >

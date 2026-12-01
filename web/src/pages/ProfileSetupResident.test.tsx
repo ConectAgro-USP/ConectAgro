@@ -1,5 +1,5 @@
 import { screen } from "@testing-library/react";
-import { confirmBuilding, edificioBauru, NAME_SEARCH_WAIT, typeInto } from "../test/buildings";
+import { edificioBauru, NAME_SEARCH_WAIT, typeInto } from "../test/buildings";
 import { fakeApi } from "../test/fakeApi";
 import { ana, anaAsBuyer, jsonResponse } from "../test/helpers";
 import { renderPage } from "../test/render";
@@ -31,9 +31,7 @@ describe("ProfileSetupResident", () => {
     await pause(NAME_SEARCH_DELAY);
     expect(api.to(SEARCH)).toHaveLength(0);
     await typeInto("Nome do prédio", "i");
-    await screen.findByLabelText("Este é o seu condomínio?", {}, NAME_SEARCH_WAIT);
-    expect(screen.getByText("CEP 01310-200")).toBeVisible();
-    await confirmBuilding();
+    expect(await screen.findByText("CEP 01310-200", {}, NAME_SEARCH_WAIT)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Concluir cadastro" }));
 
     expect(api.to(SEARCH).map((sent) => sent.query.get("name"))).toEqual(["Edi"]);

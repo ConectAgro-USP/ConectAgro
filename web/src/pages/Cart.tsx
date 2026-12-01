@@ -5,9 +5,9 @@ import { createPurchase } from "../api/purchases";
 import { PrimaryButton, SecondaryButton } from "../components/Button";
 import { buttonClasses } from "../components/buttonClasses";
 import { FormError } from "../components/FormError";
+import { PageTitle } from "../components/PageTitle";
 import { CARD_SURFACE } from "../components/surface";
 import { TextField } from "../components/TextField";
-import { TitleBar } from "../components/TitleBar";
 import { formatCount, formatMoney, sellerName } from "../format";
 import { useAction } from "../hooks/useAction";
 import { CART_FULL, useCart, type CartItem } from "../hooks/useCart";
@@ -223,8 +223,8 @@ export function Cart() {
 
   return (
     <main className="min-h-screen bg-stone-50 pb-16 text-stone-900">
-      <TitleBar title="Carrinho" />
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <PageTitle title="Carrinho" />
         {checked.notes.gone.length > 0 && (
           <output className="block pt-8 text-lg font-bold text-amber-800">
             {formatCount(

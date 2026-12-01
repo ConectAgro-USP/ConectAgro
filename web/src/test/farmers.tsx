@@ -11,6 +11,7 @@ export const maria: NearbyFarmer = {
   average_rating: 4.5,
   reviews_count: 70,
   on_time_delivery_percentage: 95.5,
+  picture_url: null,
 };
 // recém-chegado, ninguém avaliou nem recebeu entrega dele
 export const joao: NearbyFarmer = {
@@ -22,6 +23,7 @@ export const joao: NearbyFarmer = {
   average_rating: null,
   reviews_count: 0,
   on_time_delivery_percentage: null,
+  picture_url: null,
 };
 
 export const laranja: FarmerProduct = {

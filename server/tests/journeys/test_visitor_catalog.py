@@ -27,7 +27,7 @@ OPEN_ROUTES = {
     ("GET", "/api/auth/callback/google"),
     ("GET", "/api/products"),
     ("GET", "/api/products/{public_id}"),
-    ("GET", "/api/products/{public_id}/picture"),
+    ("GET", "/api/products/{public_id}/picture"), ("GET", "/api/profiles/pictures/{public_id}"),
     ("GET", "/api/farmers/{public_id}/reviews"),
 }
 

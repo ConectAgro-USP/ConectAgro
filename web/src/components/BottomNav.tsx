@@ -7,30 +7,38 @@ import { useFocusWithoutScroll } from "../hooks/useFocusWithoutScroll";
 import { useLogout } from "../hooks/useLogout";
 import { navigationOf, PROFILE_DESTINATION } from "../restrictedPages";
 import { FormError } from "./FormError";
+import { SELECTED_OUTLINE } from "./selection";
 
 // a altura da barra, que a página reserva embaixo para nada ficar escondido
-export const BOTTOM_BAR_SPACE = "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0";
+export const BOTTOM_BAR_SPACE = "pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0";
 // o que fica fixo logo acima da barra usa a mesma altura
 export const BOTTOM_BAR_OFFSET = "bottom-[calc(4rem+env(safe-area-inset-bottom))]";
 
 const TAB_CLASSES =
-  "group flex h-16 w-full flex-col items-center justify-center gap-1 px-1 text-xs " +
+  "flex h-16 w-full flex-col items-center justify-center gap-1 px-1 text-xs " +
   "font-semibold whitespace-nowrap text-stone-700 aria-[current=page]:text-lime-900 " +
   "aria-expanded:text-lime-900 data-active:text-lime-900 " +
   "focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-lime-800";
-const TAB_ICON_CLASSES =
-  "flex h-7 w-12 items-center justify-center rounded-full " +
-  "group-aria-[current=page]:bg-lime-100 group-aria-expanded:bg-lime-100 " +
-  "group-data-active:bg-lime-100";
+const TAB_ICON_CLASSES = "flex h-7 w-12 items-center justify-center rounded-full";
 const MORE_ITEM_CLASSES =
   "flex min-h-14 w-full items-center gap-4 rounded-2xl px-4 text-lg font-bold text-stone-800 " +
-  "hover:bg-stone-100 aria-[current=page]:bg-lime-100 aria-[current=page]:text-lime-900 " +
+  "hover:bg-stone-100 aria-[current=page]:text-lime-900 " +
   "focus-visible:outline-2 focus-visible:outline-lime-800 disabled:opacity-60";
 
-function TabContent({ icon: Icon, label }: Readonly<{ icon: LucideIcon; label: string }>) {
+function moreItemClasses({ isActive }: Readonly<{ isActive: boolean }>): string {
+  return isActive ? `${MORE_ITEM_CLASSES} ${SELECTED_OUTLINE}` : MORE_ITEM_CLASSES;
+}
+
+interface TabContentProps {
+  icon: LucideIcon;
+  label: string;
+  selected: boolean;
+}
+
+function TabContent({ icon: Icon, label, selected }: Readonly<TabContentProps>) {
   return (
     <>
-      <span className={TAB_ICON_CLASSES}>
+      <span className={selected ? `${TAB_ICON_CLASSES} ${SELECTED_OUTLINE}` : TAB_ICON_CLASSES}>
         <Icon aria-hidden="true" className="size-6" />
       </span>
       {label}
@@ -78,7 +86,7 @@ export function BottomNav() {
   }, [open]);
 
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       {open && <div aria-hidden="true" className="fixed inset-0 z-30 bg-stone-900/40" />}
       <div
         ref={panel}
@@ -95,7 +103,7 @@ export function BottomNav() {
               <NavLink
                 id={index === 0 ? firstItemId : undefined}
                 to={page.path}
-                className={MORE_ITEM_CLASSES}
+                className={moreItemClasses}
               >
                 <page.icon aria-hidden="true" className="size-6 shrink-0" />
                 {page.label}
@@ -130,7 +138,9 @@ export function BottomNav() {
           {tabs.map((page) => (
             <li key={page.path} className="min-w-fit flex-1 basis-0">
               <NavLink to={page.path} end={page.path === "/"} className={TAB_CLASSES}>
-                <TabContent icon={page.icon} label={page.label} />
+                {({ isActive }) => (
+                  <TabContent icon={page.icon} label={page.label} selected={isActive} />
+                )}
               </NavLink>
             </li>
           ))}
@@ -144,7 +154,7 @@ export function BottomNav() {
               onClick={() => setOpenAt(open ? null : location.key)}
               className={TAB_CLASSES}
             >
-              <TabContent icon={MenuIcon} label="Mais" />
+              <TabContent icon={MenuIcon} label="Mais" selected={open || inMore} />
             </button>
           </li>
         </ul>
