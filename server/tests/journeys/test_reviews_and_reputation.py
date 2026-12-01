@@ -127,13 +127,11 @@ def test_only_the_author_edits_the_review(olga, pedro):
 
 def test_farmer_reads_reviews_without_authors(world, marta, quico, purchase, review_url, story):
     keys = {"rating", "comment", "public_id", "created_at", "updated_at"}
-    # o próprio agricultor vê de qual entrega veio, e ninguém vê o autor
     own_keys = keys | {"product_names", "delivered_at"}
-    farmer = marta.profile()["farmer"]["public_id"]
     delivered(marta, story.theirs)
     added = quico.post(review_url.replace(purchase, story.theirs), json={"rating": 4})
     own = marta.get("/api/farmers/me/reviews")
-    public = world.visitor().get(f"/api/farmers/{farmer}/reviews")
+    public = world.visitor().get(f"/api/farmers/{marta.profile()['farmer']['public_id']}/reviews")
 
     assert [r.status_code for r in (added, own, public)] == [201, 200, 200]
     for body, key, fields in ((own.json(), "reviews", own_keys), (public.json(), "items", keys)):
