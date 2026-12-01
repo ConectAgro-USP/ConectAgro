@@ -38,7 +38,7 @@ describe("product unit on the product page and rows", () => {
     expect(screen.getByRole("status")).toHaveTextContent("No carrinho: 1 litro");
   });
 
-  it("tells how many units still fit in the cart", async () => {
+  it("keeps the stock hint in the product unit after adding to the cart", async () => {
     await openAsManager(eggs);
     await userEvent.clear(screen.getByLabelText("Quantidade"));
     await userEvent.type(screen.getByLabelText("Quantidade"), "2");
@@ -46,7 +46,7 @@ describe("product unit on the product page and rows", () => {
     await userEvent.click(screen.getByRole("button", { name: "Adicionar ao carrinho" }));
 
     expect(screen.getByRole("status")).toHaveTextContent("No carrinho: 2 dúzias");
-    expect(screen.getByText("Cabem mais 4 dúzias no carrinho.")).toBeVisible();
+    expect(screen.getByText("Escolha uma quantidade de até 6 dúzias.")).toBeVisible();
   });
 
   it("shows the stock, the price and the cart of a row in bunches", async () => {

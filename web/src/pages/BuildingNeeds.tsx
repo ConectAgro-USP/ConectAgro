@@ -68,7 +68,13 @@ function NeedRow({ need, selected, onSelect }: Readonly<NeedRowProps>) {
   const { product } = need;
   const seller = sellerName(product.farmer);
   const soldOut = !inStock(need);
+  // sem estoque, o aviso de falta já basta
+  const excess = soldOut ? 0 : need.total_quantity - product.quantity;
+  // o produto abre com o total dos interesses, até o estoque
+  const startAt = Math.min(need.total_quantity, product.quantity);
   const noteId = useId();
+  const excessId = useId();
+  const notes = [soldOut && noteId, excess > 0 && excessId].filter(Boolean).join(" ");
 
   return (
     <li className={ROW_CLASSES}>
@@ -79,7 +85,7 @@ function NeedRow({ need, selected, onSelect }: Readonly<NeedRowProps>) {
           <input
             type="checkbox"
             aria-label={`Selecionar ${product.name} de ${seller}`}
-            aria-describedby={soldOut ? noteId : undefined}
+            aria-describedby={notes || undefined}
             checked={selected}
             disabled={soldOut}
             onChange={(event) => onSelect(event.target.checked)}
@@ -104,12 +110,17 @@ function NeedRow({ need, selected, onSelect }: Readonly<NeedRowProps>) {
                 Sem estoque
               </p>
             )}
+            {excess > 0 && (
+              <p id={excessId} className="font-bold text-red-700">
+                O interesse total excede o estoque em {formatQuantity(excess, product.unit)}.
+              </p>
+            )}
           </div>
         </div>
       </label>
       <p className="border-t border-stone-200 px-4 py-3 sm:px-5">
         <Link
-          to={`/produtos/${product.public_id}`}
+          to={`/produtos/${product.public_id}?quantity=${startAt}`}
           aria-label={`Ver o produto ${product.name}`}
           className={LINK_CLASSES}
         >

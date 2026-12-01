@@ -34,39 +34,64 @@ describe("ProductDetail, cart", () => {
       "/carrinho",
     );
     expect(screen.getByRole("button", { name: "Adicionado ao carrinho" })).toBeDisabled();
-    expect(screen.getByText("Cabem mais 22 kg no carrinho.")).toBeVisible();
+    expect(screen.getByText("Escolha uma quantidade de até 25 kg.")).toBeVisible();
   });
 
-  it("adds more after the quantity changes again", async () => {
+  it("replaces the quantity in the cart when it changes again", async () => {
     await openAsManager();
     await userEvent.click(screen.getByRole("button", ADD));
 
     await typeQuantity("4");
     await userEvent.click(screen.getByRole("button", ADD));
 
-    expect(storedCart()).toEqual([item("prod-123", 5, "20.00")]);
-    expect(screen.getByRole("status")).toHaveTextContent("No carrinho: 5 kg");
+    expect(storedCart()).toEqual([item("prod-123", 4, "20.00")]);
+    expect(screen.getByRole("status")).toHaveTextContent("No carrinho: 4 kg");
   });
 
-  it("counts what is already in the cart against the stock", async () => {
-    storeCart([item("prod-123", 24)]);
-    await openAsManager();
-
-    expect(screen.getByText("Cabem mais 1 kg no carrinho.")).toBeVisible();
-    await typeQuantity("2");
-
-    expect(screen.getByRole("alert")).toHaveTextContent("excede o estoque disponível");
-    expect(screen.getByRole("button", ADD)).toBeDisabled();
-  });
-
-  it("blocks the quantity when the whole stock is in the cart", async () => {
+  it("checks only the typed quantity against the stock", async () => {
     storeCart([item("prod-123", 25)]);
     const quantity = await openAsManager();
+    expect(quantity).toBeEnabled();
 
-    expect(quantity).toBeDisabled();
-    expect(screen.getByText("Todo o estoque já está no carrinho.")).toBeVisible();
+    await typeQuantity("26");
+    expect(screen.getByRole("alert")).toHaveTextContent("excede o estoque disponível");
     expect(screen.getByRole("button", ADD)).toBeDisabled();
+    await typeQuantity("10");
+    await userEvent.click(screen.getByRole("button", ADD));
+
+    expect(storedCart()).toEqual([item("prod-123", 10, "20.00")]);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("starts at what the cart holds, so adding again keeps it", async () => {
+    storeCart([item("prod-123", 12)]);
+    const quantity = await openAsManager();
+    expect(quantity).toHaveValue("12");
+
+    await userEvent.click(screen.getByRole("button", ADD));
+
+    expect(storedCart()).toEqual([item("prod-123", 12, "20.00")]);
+    expect(screen.getByRole("status")).toHaveTextContent("No carrinho: 12 kg");
+  });
+
+  it("starts at the stock when the cart holds more than it", async () => {
+    storeCart([item("prod-123", 30)]);
+    const quantity = await openAsManager();
+
+    expect(quantity).toHaveValue("25");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", ADD)).toBeEnabled();
+  });
+
+  it.each([
+    ["the total the needs page sends", "12", "12"],
+    ["the stock when the total is larger", "40", "25"],
+  ])("starts at %s, over what the cart holds", async (_case, sent, shown) => {
+    storeCart([item("prod-123", 4)]);
+    stubFetch(...pageLoad(sampleProduct));
+    renderDetail(fakeAuth({ user: anaAsManager }), `/produtos/prod-123?quantity=${sent}`);
+
+    expect(await screen.findByLabelText("Quantidade")).toHaveValue(shown);
   });
 
   it(`says when the cart already has ${CART_LIMIT} products`, async () => {

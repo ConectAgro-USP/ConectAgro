@@ -33,11 +33,20 @@ interface InterestCardProps {
   onRemove: () => Promise<void>;
 }
 
+// diminuir um interesse aberto vale mesmo acima do estoque de agora
+function aboveStock(interest: Interest, reordering: boolean, requested: number): boolean {
+  const stock = interest.product?.quantity;
+  const kept = reordering ? 0 : interest.quantity;
+  return stock !== undefined && requested > Math.max(stock, kept);
+}
+
 export function InterestCard({ interest, onSave, onRemove }: Readonly<InterestCardProps>) {
   const name = interest.product_name ?? "Produto removido";
   const state = interestState(interest);
   const unit = interest.product?.unit;
   const atLeastOne = `Informe uma quantidade de pelo menos ${formatQuantity(1, unit)}`;
+  const stockText = formatQuantity(interest.product?.quantity ?? 0, unit);
+  const overStock = `A quantidade informada excede o estoque disponível (${stockText}).`;
   const available = interest.product_status === AVAILABLE;
   // em compra não se edita, e entregue se pede de novo se estiver à venda
   const editable = available && state !== "purchase";
@@ -50,8 +59,10 @@ export function InterestCard({ interest, onSave, onRemove }: Readonly<InterestCa
   const quantityId = useId();
   const backId = useFocusWithoutScroll(confirming);
   const requested = Number(quantity);
-  const invalid = requested < 1;
   const reordering = state === "delivered";
+  const tooFew = requested < 1;
+  const exceedsStock = aboveStock(interest, reordering, requested);
+  const invalid = tooFew || exceedsStock;
   const unchanged = !reordering && requested === interest.quantity;
   const removalProps = {
     "aria-describedby": nameId,
@@ -127,7 +138,8 @@ export function InterestCard({ interest, onSave, onRemove }: Readonly<InterestCa
                   {reordering ? "Pedir de novo" : "Salvar"}
                 </PrimaryButton>
               </div>
-              {invalid && <FormError message={atLeastOne} />}
+              {tooFew && <FormError message={atLeastOne} />}
+              {exceedsStock && <FormError message={overStock} />}
               <FormError message={save.error} />
             </form>
           ) : (

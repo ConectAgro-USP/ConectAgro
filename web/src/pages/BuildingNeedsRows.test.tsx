@@ -32,14 +32,26 @@ describe("BuildingNeeds rows", () => {
     expect(lettuce).toHaveTextContent("Custo estimado R$ 17,50");
   });
 
-  it("links each row to its product, without selecting it", async () => {
+  it("links each row to its product at the total quantity, without selecting it", async () => {
     renderNeeds(pageResponse([mandioca]));
     const row = await findRow("Mandioca");
 
     const link = within(row).getByRole("link", { name: "Ver o produto Mandioca" });
 
-    expect(link).toHaveAttribute("href", "/produtos/produto-1");
+    expect(link).toHaveAttribute("href", "/produtos/produto-1?quantity=12");
     expect(link.closest("label")).toBeNull();
+  });
+
+  it("warns when the interests pass the stock and links at the stock", async () => {
+    renderNeeds(pageResponse([mandioca, alface]));
+    const row = await findRow("Alface");
+    const warning = "O interesse total excede o estoque em 1 kg.";
+
+    expect(row).toHaveTextContent(warning);
+    expect(within(row).getByRole("checkbox")).toHaveAccessibleDescription(warning);
+    const link = within(row).getByRole("link", { name: "Ver o produto Alface" });
+    expect(link).toHaveAttribute("href", "/produtos/produto-2?quantity=4");
+    expect(await findRow("Mandioca")).not.toHaveTextContent("excede o estoque");
   });
 
   it("keeps a sold out need disabled, even when its row is clicked", async () => {
