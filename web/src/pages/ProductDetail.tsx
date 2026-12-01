@@ -53,7 +53,7 @@ function ProductSections({ product, onConflict }: Readonly<ProductSectionsProps>
         <div className="flex flex-1 flex-col">
           <h1
             id={titleId}
-            className="text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl"
+            className="text-3xl font-bold tracking-tight wrap-anywhere text-stone-900 sm:text-4xl"
           >
             {product.name}
           </h1>

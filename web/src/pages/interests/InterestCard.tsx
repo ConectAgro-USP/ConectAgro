@@ -157,7 +157,7 @@ export function InterestCard({ interest, onSave, onRemove }: Readonly<InterestCa
               <>
                 {/* em duas linhas, os botões fogem do primeiro toque */}
                 <div className="w-full space-y-3 sm:text-right">
-                  <p className="font-bold">Remover o interesse em {name}?</p>
+                  <p className="font-bold wrap-anywhere">Remover o interesse em {name}?</p>
                   <p>{REMOVAL_EFFECTS[state]}</p>
                 </div>
                 <FormError message={removal.error} />

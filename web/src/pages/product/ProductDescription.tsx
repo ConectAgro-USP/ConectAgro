@@ -13,7 +13,7 @@ export function ProductDescription({ description }: Readonly<ProductDescriptionP
     <div className="mt-6">
       {description ? (
         <>
-          <p className="leading-relaxed whitespace-pre-line text-stone-700">
+          <p className="leading-relaxed wrap-anywhere whitespace-pre-line text-stone-700">
             {expanded || description.length <= MAX_LENGTH
               ? description
               : `${description.slice(0, MAX_LENGTH)}...`}

@@ -88,10 +88,10 @@ export function ResidentCard({
           <div className="flex min-w-0 flex-1 basis-64 items-start gap-5">
             <Avatar name={name} url={pictureUrl} plain />
             <div className="min-w-0">
-              <h2 id={nameId} className="text-2xl">
+              <h2 id={nameId} className="text-2xl wrap-anywhere">
                 {name}
               </h2>
-              {email && <p className="break-words text-stone-600">{email}</p>}
+              {email && <p className="wrap-anywhere text-stone-600">{email}</p>}
             </div>
           </div>
           <p className="text-lg font-bold sm:text-right">{residence(resident)}</p>
@@ -103,7 +103,7 @@ export function ResidentCard({
             <>
               {/* em duas linhas os botões descem, longe do primeiro clique */}
               <div className="w-full space-y-3 sm:text-right">
-                <p className="font-bold">{confirmation.ask(name)}</p>
+                <p className="font-bold wrap-anywhere">{confirmation.ask(name)}</p>
                 <p>{confirmation.hint}</p>
               </div>
               <div className={CONFIRM_ROW_CLASSES}>

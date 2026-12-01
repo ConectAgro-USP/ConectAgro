@@ -96,7 +96,7 @@ export function ProductCard({
           <div className="flex flex-wrap items-end justify-end gap-x-6 gap-y-4">
             {confirming ? (
               <div className="space-y-3 sm:text-right">
-                <p>
+                <p className="wrap-anywhere">
                   <span className="font-bold">Remover {product.name}?</span> O produto sai do
                   catálogo e não pode ser recuperado.
                 </p>

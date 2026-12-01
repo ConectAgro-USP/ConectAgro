@@ -92,7 +92,7 @@ function PendingCard({ reviewable }: Readonly<{ reviewable: Reviewable }>) {
         <div className="flex min-w-0 flex-1 basis-64 items-center gap-5">
           <Avatar name={name} url={reviewable.farmer_picture_url} />
           <div className="min-w-0">
-            <h3 className="text-2xl sm:text-3xl">{name}</h3>
+            <h3 className="text-2xl wrap-anywhere sm:text-3xl">{name}</h3>
             <p className="line-clamp-2 text-stone-600">{formatNames(reviewable.product_names)}</p>
           </div>
         </div>
@@ -120,7 +120,7 @@ function AuthoredCard({ review }: Readonly<{ review: AuthoredReview }>) {
         <div className="flex min-w-0 flex-1 basis-64 items-center gap-5">
           <Avatar name={name} url={review.farmer_picture_url} />
           <div className="min-w-0 space-y-1">
-            <h3 id={nameId} className="text-2xl sm:text-3xl">
+            <h3 id={nameId} className="text-2xl wrap-anywhere sm:text-3xl">
               {name}
             </h3>
             <RatingStars rating={review.rating} label={`Nota ${review.rating} de 5`} />

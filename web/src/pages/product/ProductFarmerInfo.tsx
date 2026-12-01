@@ -27,9 +27,9 @@ export function ProductFarmerInfo({ farmer, reviews }: Readonly<ProductFarmerInf
         <span className="text-sm text-stone-600">Vendido por</span>
         <div className="flex items-center gap-2 font-semibold text-stone-900">
           <Avatar name={name} url={farmer.picture_url} size="sm" plain />
-          <span>{name}</span>
+          <span className="wrap-anywhere">{name}</span>
           {farmer.short_name && farmer.farm_name && (
-            <span className="text-sm font-normal text-stone-500">({farmer.farm_name})</span>
+            <span className="text-sm font-normal wrap-anywhere text-stone-500">({farmer.farm_name})</span>
           )}
         </div>
       </div>

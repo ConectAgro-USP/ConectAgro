@@ -14,8 +14,8 @@ interface BuildingCardProps {
 export function BuildingCard({ building, showZipCode = false }: Readonly<BuildingCardProps>) {
   return (
     <div className="px-4">
-      <p className="text-lg font-bold">{building.building_name}</p>
-      {building.address && <p className="text-stone-600">{building.address}</p>}
+      <p className="text-lg font-bold wrap-anywhere">{building.building_name}</p>
+      {building.address && <p className="wrap-anywhere text-stone-600">{building.address}</p>}
       {showZipCode && building.zip_code && (
         <p className="text-stone-600">CEP {formatZipCode(building.zip_code)}</p>
       )}
