@@ -1,5 +1,5 @@
 import { ImageIcon, Trash2Icon } from "lucide-react";
-import { useEffect, useId, useState, type ChangeEvent, type MouseEvent } from "react";
+import { useEffect, useId, useState, type ChangeEvent } from "react";
 import { removeProfilePicture, uploadProfilePicture, type ProfileRead } from "../api/profiles";
 import { useAuth } from "../auth/AuthContext";
 import { useAction } from "../hooks/useAction";
@@ -44,11 +44,6 @@ export function ProfilePhotoDialog({ user, onClose }: Readonly<ProfilePhotoDialo
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [pending, onClose]);
 
-  // só o clique no próprio fundo fecha, não o que cai na janela
-  function closeOnBackdrop(event: MouseEvent<HTMLDivElement>) {
-    if (event.target === event.currentTarget && !pending) onClose();
-  }
-
   function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     // limpar deixa escolher de novo a mesma foto
@@ -75,15 +70,21 @@ export function ProfilePhotoDialog({ user, onClose }: Readonly<ProfilePhotoDialo
   }
 
   return (
-    <div // o Esc cobre o teclado // NOSONAR
-      className={OVERLAY_CLASSES}
-      onClick={closeOnBackdrop}
-    >
+    <div className={OVERLAY_CLASSES}>
+      {/* o fundo é um botão, e o Esc fecha a janela pelo teclado */}
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden="true"
+        disabled={pending}
+        onClick={onClose}
+        className="absolute inset-0 cursor-default"
+      />
       <div // padrão do painel Mais, escolhido na especificação // NOSONAR
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={PANEL_CLASSES}
+        className={`relative ${PANEL_CLASSES}`}
       >
         <h2 id={titleId} className="text-2xl font-bold">
           Foto do perfil
