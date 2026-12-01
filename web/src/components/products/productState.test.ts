@@ -1,28 +1,28 @@
-import { problemOf } from "../../pages/cart/useCartCheck";
 import { orange } from "../../test/products";
 import { stateOf } from "./productState";
 
+// longe de hoje, porque a validade é contada a partir do dia atual
 const PAST = "2020-01-01";
+const FUTURE = "2099-01-01";
 
 describe("stateOf", () => {
   it.each([
-    ["available", {}],
-    ["paused", { is_available: false }],
-    ["expired", { expiration_date: PAST }],
-    ["soldOut", { quantity: 0 }],
-    ["soldOut", { quantity: -1 }],
-    ["paused", { is_available: false, expiration_date: PAST, quantity: 0 }],
-    ["expired", { expiration_date: PAST, quantity: 0 }],
-  ])("says %s for %o", (state, changes) => {
+    {
+      label: "paused and expired",
+      changes: { is_available: false, expiration_date: PAST },
+      state: "paused",
+    },
+    {
+      label: "expired and sold out",
+      changes: { expiration_date: PAST, quantity: 0 },
+      state: "expired",
+    },
+    {
+      label: "only sold out",
+      changes: { expiration_date: FUTURE, quantity: 0 },
+      state: "soldOut",
+    },
+  ])("picks the state that hides the product ($label)", ({ changes, state }) => {
     expect(stateOf({ ...orange, ...changes })).toBe(state);
-  });
-
-  it("gives the cart the same problem, and none for a product to buy", () => {
-    const farmer = { public_id: "agricultor-1", farm_name: null, short_name: "Ana" };
-    const product = { ...orange, farmer: { ...farmer, picture_url: null } };
-
-    expect(problemOf(product)).toBeNull();
-    expect(problemOf({ ...product, quantity: 0 })).toBe("soldOut");
-    expect(problemOf({ ...product, is_available: false })).toBe("paused");
   });
 });

@@ -31,8 +31,8 @@ lint:
 	cd web && npm run lint && npx tsc -b
 
 test:
-	cd server && pytest
-	cd web && npm test
+	cd server && pytest --cov=src
+	cd web && npm test -- --coverage
 
 dev-server:
 	cd server && uvicorn src.main:app --reload --env-file ../.env

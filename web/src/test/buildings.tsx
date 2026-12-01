@@ -17,11 +17,3 @@ export const NAME_SEARCH_WAIT = { timeout: 3000 };
 export async function typeInto(label: string, text: string) {
   await userEvent.type(screen.getByLabelText(label), text);
 }
-
-export function searchByCnpj() {
-  return userEvent.click(screen.getByRole("radio", { name: "Pelo CNPJ" }));
-}
-
-export function searchByName() {
-  return userEvent.click(screen.getByRole("radio", { name: "Pelo nome" }));
-}

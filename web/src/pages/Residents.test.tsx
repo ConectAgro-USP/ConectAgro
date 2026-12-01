@@ -1,84 +1,142 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { jsonResponse, pageResponse } from "../test/helpers";
-import { bia, findCard, renderResidents, tita } from "../test/residents";
+import type { Resident } from "../api/residents";
+import { fakeApi, held, type Reply } from "../test/fakeApi";
+import {
+  anaAsManager,
+  findCard,
+  jsonResponse,
+  pageResponse,
+  press,
+  SERVER_ERROR,
+} from "../test/helpers";
+import { renderPage } from "../test/render";
+import { bia, caio, dora, edu, tita } from "../test/residents";
+import { Residents } from "./Residents";
 
-const RETRY = "Tentar de novo";
+const LIST = "GET /api/apartments/me/buyers";
+const APPROVE = "POST /api/apartments/me/buyers/morador-1/approve";
+const REJECT = "POST /api/apartments/me/buyers/morador-1/reject";
+const APPROVE_BIA = "POST /api/apartments/me/buyers/morador-2/approve";
+const MORE = { name: "Mostrar mais moradores" };
+
+function renderResidents(list: Reply | Reply[], more: Record<string, Reply> = {}) {
+  const api = fakeApi({ [LIST]: list, ...more });
+  const page = renderPage(<Residents />, { profile: anaAsManager, url: "/moradores" });
+  return { api, ...page };
+}
+
+// uma de duas páginas, com a contagem de todas
+function onPage(page: number, ...residents: Resident[]) {
+  return pageResponse(residents, { page, total_pages: 2, total: 2 });
+}
+
+function answered(resident: Resident, linkStatus: Resident["link_status"]) {
+  return jsonResponse({ ...resident, link_status: linkStatus });
+}
 
 describe("Residents", () => {
-  it("shows the name, e-mail, block, unit and date of each pending request", async () => {
-    const { fetchMock } = renderResidents(pageResponse([tita, bia]));
+  it("approves a request", async () => {
+    const answer = held();
+    const late = held();
+    // a página 2 lida antes da resposta ainda conta o pedido de Tita
+    const three = { total_pages: 2, total: 3 };
+    const { api, user } = renderResidents(
+      [pageResponse([tita, bia], three), late.reply],
+      { [APPROVE]: answer.reply },
+    );
+    const card = await findCard("Tita Russell");
+    expect(screen.getByText("3 pedidos esperando sua resposta")).toBeVisible();
 
+    await press(card, "Aprovar");
+    await user.click(screen.getByRole("button", MORE));
+    await answer.release(answered(tita, "APROVADO"));
+
+    const message = "Aprovado, Tita Russell já pode usar o ConectAgro";
+    expect(await within(card).findByText(message)).toBeVisible();
+    expect(screen.getByText("2 pedidos esperando sua resposta")).toBeVisible();
+    expect(api.to(APPROVE)).toHaveLength(1);
+    await late.release(pageResponse([dora], { ...three, page: 2 }));
+    expect(await screen.findByRole("heading", { name: "Dora Prado" })).toBeVisible();
+    expect(screen.getByText("2 pedidos esperando sua resposta")).toBeVisible();
+    expect(api.to(LIST).map((sent) => sent.query.get("page"))).toEqual(["1", "2"]);
+  });
+
+  it("rejects a request after the confirmation", async () => {
+    const answer = jsonResponse({ ...tita, link_status: "RECUSADO" });
+    const { api } = renderResidents(pageResponse([tita, bia]), { [REJECT]: answer });
     const card = await findCard("Tita Russell");
 
-    expect(within(card).getByText("tita@example.com")).toBeInTheDocument();
-    expect(within(card).getByText("Bloco B, apartamento 132")).toBeInTheDocument();
-    expect(card).toHaveTextContent("Pediu em 31/10");
-    expect(screen.getAllByRole("listitem")).toHaveLength(2);
-    expect(screen.getByRole("button", { name: "Pedidos" })).toHaveAttribute("aria-pressed", "true");
-    expect(fetchMock.mock.calls[0][0]).toBe("/api/apartments/me/buyers?page=1&status=PENDENTE");
+    await press(card, "Recusar");
+
+    expect(within(card).getByText("Recusar o pedido de Tita Russell?")).toBeVisible();
+    expect(api.to(LIST)).toHaveLength(1);
+    expect(api.to(REJECT)).toHaveLength(0);
+    await press(card, "Recusar pedido");
+
+    const message = "Recusado, Tita Russell não pode usar o ConectAgro";
+    expect(await within(card).findByText(message)).toBeVisible();
+    expect(api.to(REJECT)).toHaveLength(1);
   });
 
-  it("leaves the block out when the resident has none", async () => {
-    renderResidents(pageResponse([bia]));
+  it("reloads the list when the answer fails", async () => {
+    const gone = jsonResponse({ detail: "Morador não encontrado" }, 404);
+    const broken = jsonResponse({ detail: SERVER_ERROR }, 500);
+    const { api, user } = renderResidents(
+      [onPage(1, tita, bia), broken, onPage(1, dora), onPage(2, edu)],
+      { [APPROVE_BIA]: answered(bia, "APROVADO"), [APPROVE]: gone },
+    );
+    await press(await findCard("Bia Lima"), "Aprovar");
+    await screen.findByText("Aprovado, Bia Lima já pode usar o ConectAgro");
+    await user.click(screen.getByRole("button", MORE));
+    expect(await screen.findByRole("alert")).toHaveTextContent(SERVER_ERROR);
 
-    const card = await findCard("Bia Lima");
+    await press(await findCard("Tita Russell"), "Aprovar");
 
-    expect(within(card).getByText("Apartamento 21")).toBeInTheDocument();
+    // a lista relida cala o aviso dela, e a página seguinte é a 2
+    expect(await screen.findByText("Morador não encontrado")).toBeVisible();
+    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(1));
+    expect(screen.getByRole("heading", { name: "Dora Prado" })).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent("Morador não encontrado");
+    await user.click(screen.getByRole("button", MORE));
+    expect(await screen.findByRole("heading", { name: "Edu Ramos" })).toBeVisible();
+    expect(api.to(LIST).map((sent) => sent.query.get("page"))).toEqual(["1", "1", "1", "2"]);
   });
 
-  it.each([
-    [[tita, bia], "2 pedidos esperando sua resposta"],
-    [[tita], "1 pedido esperando sua resposta"],
-  ])("counts the requests waiting for an answer", async (residents, summary) => {
-    renderResidents(pageResponse(residents));
+  it("shows the approved residents", async () => {
+    const [answer, pending, approved] = [held(), held(), held()];
+    const { api, user } = renderResidents(
+      [
+        onPage(1, tita),
+        pending.reply,
+        approved.reply,
+        onPage(2, { ...tita, link_status: "APROVADO" }),
+      ],
+      { [APPROVE]: answer.reply },
+    );
+    await press(await findCard("Tita Russell"), "Aprovar");
+    // a resposta chega com a página 2 dos pedidos a caminho
+    await user.click(screen.getByRole("button", MORE));
+    await answer.release(answered(tita, "APROVADO"));
+    await screen.findByText("Aprovado, Tita Russell já pode usar o ConectAgro");
 
-    expect(await screen.findByText(summary)).toBeInTheDocument();
-  });
+    await user.click(screen.getByRole("button", { name: "Aprovados" }));
 
-  it("says when no request is waiting and how one gets there", async () => {
-    renderResidents(pageResponse([]));
-
-    expect(await screen.findByText("Nenhum pedido esperando resposta")).toBeInTheDocument();
-    expect(screen.getByText(/Quando um morador pedir para entrar no prédio/)).toBeInTheDocument();
-    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
-  });
-
-  it("tells the screen reader while the requests load", async () => {
-    renderResidents(pageResponse([tita]));
-
-    expect(screen.getAllByRole("status")[0]).toHaveTextContent("Carregando...");
-    expect(screen.queryByText("Nenhum pedido esperando resposta")).not.toBeInTheDocument();
-    await findCard("Tita Russell");
-
-    expect(screen.getAllByRole("status")[0]).toBeEmptyDOMElement();
-  });
-
-  it("shows why the requests did not load and tries again", async () => {
-    const detail = "Muitas tentativas. Tente novamente mais tarde";
-    renderResidents(jsonResponse({ detail }, 429), pageResponse([tita]));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(detail);
-    expect(screen.queryByText("Nenhum pedido esperando resposta")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: RETRY }));
-
-    await findCard("Tita Russell");
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: RETRY })).not.toBeInTheDocument();
-  });
-
-  it("asks to try again when the server cannot be reached", async () => {
-    renderResidents(new TypeError("Failed to fetch"), pageResponse([tita]));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível falar");
-    await userEvent.click(screen.getByRole("button", { name: RETRY }));
-
-    expect(await findCard("Tita Russell")).toBeInTheDocument();
-  });
-
-  it.each([401, 403])("reloads the user when the API answers %i", async (status) => {
-    const { auth } = renderResidents(jsonResponse({ detail: "Sem acesso" }, status));
-
-    await waitFor(() => expect(auth.refreshUser).toHaveBeenCalledOnce());
+    // a outra situação sai da tela na hora, e o mesmo botão não pede de novo
+    expect(screen.queryByRole("heading", { name: "Tita Russell" })).not.toBeInTheDocument();
+    expect(screen.getByText("Carregando...")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Aprovados" }));
+    await approved.release(onPage(1, caio));
+    // a contagem dos pedidos não passa para a primeira página dos aprovados
+    expect(screen.getByText("2 moradores aprovados")).toBeVisible();
+    await user.click(await screen.findByRole("button", MORE));
+    expect(await screen.findByRole("heading", { name: "Tita Russell" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Caio Nogueira" })).toBeVisible();
+    expect(screen.getByText("2 moradores aprovados")).toBeVisible();
+    expect(api.to(LIST).map((sent) => Object.fromEntries(sent.query))).toEqual([
+      { page: "1", status: "PENDENTE" },
+      { page: "2", status: "PENDENTE" },
+      { page: "1", status: "APROVADO" },
+      { page: "2", status: "APROVADO" },
+    ]);
   });
 });

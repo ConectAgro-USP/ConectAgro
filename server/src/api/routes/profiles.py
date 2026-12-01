@@ -73,7 +73,9 @@ PROFILE_ERRORS = tuple(HTTP_ERRORS.keys())
 
 
 def http_error(error: Exception) -> HTTPException:
-    status_code, message = HTTP_ERRORS[type(error)]
+    # o erro pode ser subclasse de um mapeado, como o do prazo esgotado
+    mapped = next(kind for kind in type(error).__mro__ if kind in HTTP_ERRORS)
+    status_code, message = HTTP_ERRORS[mapped]
     return HTTPException(status_code, message)
 
 

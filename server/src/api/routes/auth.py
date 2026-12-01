@@ -63,7 +63,7 @@ async def auth_google_callback(request: Request, auth_service: AuthServiceDep):
         user = await run_in_threadpool(
             auth_service.authenticate_with_google,
             email=email.lower(),
-            name=userinfo.get("name", email),
+            name=userinfo.get("name") or email,
             picture_url=userinfo.get("picture"),
             email_verified=userinfo.get("email_verified") is True,
             hosted_domain=userinfo.get("hd"),

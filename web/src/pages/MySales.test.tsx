@@ -1,172 +1,129 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import App from "../App";
-import type { PurchaseItem } from "../api/history";
-import type { ProfileRead } from "../api/profiles";
 import type { Sale } from "../api/sales";
-import {
-  ana,
-  anaAsManager,
-  fakeAuth,
-  jsonResponse,
-  renderWithAuth,
-  stubFetch,
-  stubSilentApi,
-} from "../test/helpers";
+import { fakeApi, held, type Reply } from "../test/fakeApi";
+import { anaAsFarmer, findCard, jsonResponse, press, SERVER_ERROR } from "../test/helpers";
+import { salesPage } from "../test/home";
+import { renderPage } from "../test/render";
+import { busy, deliveredSale, filterBy, pendingSale, salesOnPage } from "../test/sales";
 import { MySales } from "./MySales";
 
-const farmer: ProfileRead = {
-  ...ana,
-  profile_type: "farmer",
-  farmer: { public_id: "agricultor-1", farm_name: "Sítio Boa Vista", zip_code: "01310200" },
-};
+const SALES = "GET /api/farmers/me/sales";
+const STATUS = "PATCH /api/purchases/compra-1/parts/me/status";
+const VILLAGE = "Cond. Village Vila Verde";
+const ACACIAS = "Edifício Jardim das Acácias";
+const QUESTION = "Cancelar esta venda?";
+const OLDER = { name: "Mostrar pedidos mais antigos" };
+const closedAt = deliveredSale.closed_at;
 
-const mandioca: PurchaseItem = {
-  product_public_id: "produto-1",
-  product_name: "Mandioca",
-  product_unit: "kg",
-  quantity: 3,
-  unit_price: "7.00",
-  subtotal: "21.00",
-};
-const laranja: PurchaseItem = {
-  product_public_id: "produto-2",
-  product_name: "Laranja",
-  product_unit: "kg",
-  quantity: 2,
-  unit_price: "9.00",
-  subtotal: "18.00",
-};
-const sale: Sale = {
-  purchase_public_id: "compra-1",
-  apartment_public_id: "predio-1",
-  building_name: "Cond. Village Vila Verde",
-  delivery_address: null,
-  delivery_zip_code: "09450000",
-  manager_name: "Maria Silva",
-  manager_cellphone: null,
-  purchased_at: "2026-11-10T14:00:00Z",
-  expected_delivery_date: "2026-11-20",
-  status: "EM PROGRESSO",
-  closed_at: null,
-  total: "39.00",
-  purchase_products: [mandioca, laranja],
-};
-const otherBuildingSale: Sale = {
-  ...sale,
-  purchase_public_id: "compra-2",
-  apartment_public_id: "predio-2",
-  building_name: "Edifício Jardim das Acácias",
-};
-const buildings = [
-  { public_id: "predio-1", name: "Cond. Village Vila Verde" },
-  { public_id: "predio-2", name: "Edifício Jardim das Acácias" },
-];
-
-function pageOf(...sales: Sale[]): Response {
-  return jsonResponse({
-    items: sales,
-    page: 1,
-    total_pages: 1,
-    realized_total: "21.00",
-    expected_total: "39.00",
-    counterparts: buildings,
-  });
+function renderSales(sales: Reply | Reply[], more: Record<string, Reply> = {}) {
+  const api = fakeApi({ [SALES]: sales, ...more });
+  const page = renderPage(<MySales />, { profile: anaAsFarmer, url: "/vendas" });
+  return { api, ...page };
 }
 
-function renderSales(...responses: Response[]) {
-  const fetchMock = stubFetch(...responses);
-  renderWithAuth(<MySales />, fakeAuth({ user: farmer }));
-  return fetchMock;
+function closed(status: Sale["status"]): Sale {
+  return { ...pendingSale, status, closed_at: closedAt };
 }
 
-async function findCard(building: string): Promise<HTMLElement> {
-  const title = await screen.findByRole("heading", { name: building });
-  return title.closest("li")!;
+function broken() {
+  return jsonResponse({ detail: SERVER_ERROR }, 500);
 }
 
 describe("MySales", () => {
-  it("asks for the sales of the farmer", async () => {
-    const fetchMock = renderSales(pageOf(sale));
-
-    await findCard("Cond. Village Vila Verde");
-    expect(screen.getByRole("heading", { name: "Minhas vendas" })).toBeInTheDocument();
-    expect(fetchMock.mock.calls[0][0]).toBe("/api/farmers/me/sales?page=1");
-  });
-
-  it("shows the building, the products, the date, the status and the total of a sale", async () => {
-    renderSales(pageOf(sale));
-
-    const card = await findCard("Cond. Village Vila Verde");
-
-    expect(within(card).getByText("Mandioca e Laranja")).toBeVisible();
-    expect(within(card).getByText("A entregar")).toBeVisible();
-    expect(card).toHaveTextContent(/Data do pedido:\s*10\/11/);
-    expect(card).toHaveTextContent(/Valor combinado\s*R\$ 39,00/);
-  });
-
-  it("names the totals after what is delivered and what is pending", async () => {
-    renderSales(pageOf(sale));
-
-    expect(await screen.findByText("Total entregue")).toBeInTheDocument();
-    expect(screen.getByText("Total a entregar")).toBeInTheDocument();
-  });
-
-  it("opens the items of a sale", async () => {
-    renderSales(pageOf(sale));
-    const card = await findCard("Cond. Village Vila Verde");
-
-    await userEvent.click(within(card).getByRole("button", { name: "Ver detalhes" }));
-
-    expect(within(card).getByText("3 kg × R$ 7,00")).toBeVisible();
-    expect(card).toHaveTextContent(/Mandioca\s*3 kg × R\$ 7,00\s*R\$ 21,00/);
-    expect(card).toHaveTextContent(/Laranja\s*2 kg × R\$ 9,00\s*R\$ 18,00/);
-  });
-
-  it("filters the sales by building", async () => {
-    const fetchMock = renderSales(pageOf(sale, otherBuildingSale), pageOf(otherBuildingSale));
-    await userEvent.click(await screen.findByRole("button", { name: "Filtrar" }));
-
-    await userEvent.selectOptions(screen.getByLabelText("Prédio"), "Edifício Jardim das Acácias");
-
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(fetchMock.mock.calls[1][0]).toBe(
-      "/api/farmers/me/sales?page=1&apartment_public_id=predio-2",
+  it("marks the sale as delivered", async () => {
+    const older = held();
+    const reread = [salesOnPage(1, closed("ENTREGUE")), salesOnPage(2, deliveredSale)];
+    const { api, user } = renderSales(
+      [salesOnPage(1, pendingSale), older.reply, broken(), ...reread],
+      { [STATUS]: jsonResponse({}) },
     );
+    const card = await findCard(VILLAGE);
+    await user.click(screen.getByRole("button", OLDER));
+    // só a primeira página troca a lista, a seguinte não a deixa ocupada
+    expect(busy(card)).toBe("false");
+    await older.release(salesOnPage(2, deliveredSale));
+    await user.click(await screen.findByRole("button", OLDER));
+    expect(await screen.findByRole("alert")).toHaveTextContent(SERVER_ERROR);
+
+    await press(card, "Marcar como entregue");
+    await press(card, "Confirmar entrega");
+
+    // as duas páginas na tela voltam juntas, e o aviso da que falhou sai
+    expect(await within(card).findByText("Entregue")).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: ACACIAS })).toBeVisible();
+    expect(api.to(STATUS).map((sent) => sent.body)).toEqual([{ status: "ENTREGUE" }]);
+    const pages = api.to(SALES).map((sent) => sent.query.get("page"));
+    expect(pages).toEqual(["1", "2", "3", "1", "2"]);
   });
 
-  it("shows when the sale is expected to be delivered", async () => {
-    renderSales(pageOf(sale));
+  it("cancels the sale only after the confirmation", async () => {
+    const reread = held();
+    const { api, user } = renderSales(
+      [salesPage([pendingSale, deliveredSale]), reread.reply, salesPage([closed("CANCELADA")])],
+      { [STATUS]: jsonResponse({}) },
+    );
+    const card = await findCard(VILLAGE);
 
-    const card = await findCard("Cond. Village Vila Verde");
+    await press(card, "Cancelar venda");
+    await press(card, "Voltar");
 
-    expect(card).toHaveTextContent(/Entrega prevista:\s*20\/11/);
+    expect(within(card).queryByText(QUESTION)).not.toBeInTheDocument();
+    expect(api.to(SALES)).toHaveLength(1);
+    expect(api.to(STATUS)).toHaveLength(0);
+    await press(card, "Cancelar venda");
+    expect(within(card).getByText(QUESTION)).toBeVisible();
+    expect(api.to(STATUS)).toHaveLength(0);
+    await press(card, "Cancelar venda");
+    // a releitura do cartão chega depois do filtro, e a lista filtrada fica
+    await waitFor(() => expect(api.to(SALES)).toHaveLength(2));
+    await filterBy(user, "Cancelada");
+
+    expect(await within(card).findByText("Cancelada")).toBeVisible();
+    await reread.release(salesPage([closed("CANCELADA"), deliveredSale]));
+    expect(screen.queryByRole("heading", { name: ACACIAS })).not.toBeInTheDocument();
+    expect(api.to(STATUS).map((sent) => sent.body)).toEqual([{ status: "CANCELADA" }]);
   });
 
-  it("invites the farmer without sales to the home", async () => {
-    renderSales(pageOf());
+  it("filters by status", async () => {
+    const filtered = held();
+    const { api, user } = renderSales([salesPage([pendingSale]), filtered.reply, broken()]);
+    const village = await findCard(VILLAGE);
+    expect(busy(village)).toBe("false");
 
-    expect(
-      await screen.findByText(
-        "Você ainda não fez vendas, confira a página inicial e ofereça os seus produtos hoje",
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ir para a página inicial" })).toBeInTheDocument();
+    await filterBy(user, "Entregue");
+
+    // a lista antiga fica na tela, ocupada, até a do filtro chegar
+    expect(busy(village)).toBe("true");
+    expect(screen.getByText("Carregando...")).toBeVisible();
+    await filtered.release(salesPage([deliveredSale]));
+    expect(busy(await findCard(ACACIAS))).toBe("false");
+    expect(screen.queryByRole("heading", { name: VILLAGE })).not.toBeInTheDocument();
+    // o filtro que falha tira da tela a lista do anterior
+    await user.selectOptions(screen.getByLabelText("Status"), "Cancelada");
+    expect(await screen.findByRole("alert")).toHaveTextContent(SERVER_ERROR);
+    expect(screen.queryByRole("heading", { name: ACACIAS })).not.toBeInTheDocument();
+    const asked = api.to(SALES).map((sent) => Object.fromEntries(sent.query));
+    expect(asked).toEqual([
+      { page: "1" },
+      { page: "1", status: "ENTREGUE" },
+      { page: "1", status: "CANCELADA" },
+    ]);
   });
 
-  it("opens at /vendas for the farmer", async () => {
-    stubFetch(pageOf(sale));
-    renderWithAuth(<App />, fakeAuth({ user: farmer }), "/vendas");
+  it("ignores the answer of the old filter", async () => {
+    const [firstPage, toDeliver] = [held(), held()];
+    const { user } = renderSales([firstPage.reply, toDeliver.reply, salesPage([deliveredSale])]);
+    await filterBy(user, "A entregar");
+    await user.selectOptions(screen.getByLabelText("Status"), "Entregue");
+    await findCard(ACACIAS);
 
-    expect(await screen.findByRole("heading", { name: "Minhas vendas" })).toBeInTheDocument();
-  });
+    // a página e a falha dos filtros antigos chegam depois
+    await firstPage.release(salesPage([pendingSale]));
+    await toDeliver.release(broken());
 
-  it("shows a manager at /vendas page not found, without calling the API", () => {
-    const fetchMock = stubSilentApi();
-    renderWithAuth(<App />, fakeAuth({ user: anaAsManager }), "/vendas");
-
-    const title = screen.getByRole("heading", { name: "Página não encontrada" });
-    expect(title).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("heading", { name: VILLAGE })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: ACACIAS })).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

@@ -55,7 +55,7 @@ export function BuildingLinkFields({ link }: Readonly<{ link: BuildingLinkForm }
     <>
       <ModeChoice link={link} />
       <TextField
-        key={`${link.mode}-field`}
+        key={`${link.mode}-query`}
         label={byName ? "Nome do prédio" : "CNPJ do Prédio"}
         autoComplete="off"
         maxLength={byName ? NAME_MAX_LENGTH : undefined}
